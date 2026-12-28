@@ -7,6 +7,7 @@ import CastSection from '../components/CastSection'
 import { Poster } from '../components/Poster'
 import ProvidersSection from '../components/ProvidersSection'
 import RatingBadges from '../components/RatingBadges'
+import SimilarSection from '../components/SimilarSection'
 import StateMenu from '../components/StateMenu'
 import { Spinner, Stars } from '../components/ui'
 import { clockTime, frDate, initial, posterColor, tmdbImage } from '../lib/format'
@@ -297,7 +298,7 @@ export default function ShowDetail() {
 
       <ProvidersSection kind="shows" tmdbId={showId} />
 
-      <CastSection kind="shows" tmdbId={showId} />
+      <CastSection key={`cast-${showId}`} kind="shows" tmdbId={showId} />
 
       {show.overview && (
         <div className="px-5 pt-4.5">
@@ -312,6 +313,8 @@ export default function ShowDetail() {
           <SeasonBlock key={season} season={season} episodes={eps} watched={watched} showId={showId} />
         ))}
       </div>
+
+      <SimilarSection key={showId} kind="shows" tmdbId={showId} />
     </div>
   )
 }

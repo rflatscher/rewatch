@@ -119,6 +119,13 @@ export const getShowCredits = (tmdbId: number, language?: string) =>
 export const getMovieCredits = (tmdbId: number, language?: string) =>
   tmdb<{ cast: TmdbCastMember[] }>(`/movie/${tmdbId}/credits`, {}, language)
 
+export const getRecommendations = (kind: 'shows' | 'movies', tmdbId: number, language?: string) =>
+  tmdb<{ results: Omit<TmdbSearchResult, 'media_type'>[] }>(
+    `/${kind === 'shows' ? 'tv' : 'movie'}/${tmdbId}/recommendations`,
+    {},
+    language,
+  )
+
 export type TmdbPerson = {
   id: number
   name: string

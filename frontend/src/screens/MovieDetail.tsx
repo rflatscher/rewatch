@@ -5,6 +5,7 @@ import CastSection from '../components/CastSection'
 import { Poster } from '../components/Poster'
 import ProvidersSection from '../components/ProvidersSection'
 import RatingBadges from '../components/RatingBadges'
+import SimilarSection from '../components/SimilarSection'
 import StateMenu from '../components/StateMenu'
 import { Spinner, Stars } from '../components/ui'
 import { frDate, initial, posterColor, runtimeLabel, tmdbImage } from '../lib/format'
@@ -166,7 +167,7 @@ export default function MovieDetail() {
 
       <ProvidersSection kind="movies" tmdbId={movieId} />
 
-      <CastSection kind="movies" tmdbId={movieId} />
+      <CastSection key={`cast-${movieId}`} kind="movies" tmdbId={movieId} />
 
       {movie.overview && (
         <div className="px-5 pt-4.5">
@@ -174,6 +175,8 @@ export default function MovieDetail() {
           <div className="text-soft text-[13.5px] leading-relaxed">{movie.overview}</div>
         </div>
       )}
+
+      <SimilarSection key={movieId} kind="movies" tmdbId={movieId} />
     </div>
   )
 }

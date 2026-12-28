@@ -174,6 +174,29 @@ export default async function catalogRoutes(app: FastifyInstance) {
     })
   }
 
+  // What to watch next, by TMDB's recommendations.
+  const similarCache = new TtlCache<unknown>()
+  for (const kind of ['shows', 'movies'] as const) {
+    app.get(`/api/${kind}/:id/similar`, { preHandler: app.requireAuth }, async (request, reply) => {
+      const params = idParam.safeParse(request.params)
+      if (!params.success) return reply.code(400).send({ error: 'invalid_id' })
+      const lang = toLang(request.user!.language)
+      const key = `${lang}:${kind}:${params.data.id}`
+      const hit = similarCache.get(key)
+      if (hit) return hit
+      const { results } = await tmdb.getRecommendations(kind, params.data.id, LANG_TO_TMDB[lang])
+      const similar = results.slice(0, 12).map((r) => ({
+        tmdbId: r.id,
+        kind: kind === 'shows' ? 'show' : 'movie',
+        title: (kind === 'shows' ? r.name : r.title) ?? '',
+        posterPath: r.poster_path,
+        year: (r.first_air_date || r.release_date || '').slice(0, 4) || null,
+      }))
+      similarCache.set(key, similar)
+      return similar
+    })
+  }
+
   const regionsCache = new TtlCache<string[]>()
   app.get('/api/watch-regions', { preHandler: app.requireAuth }, async () => {
     let regions = regionsCache.get('all')

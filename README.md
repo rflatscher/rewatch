@@ -4,6 +4,7 @@
 > - IMDb and Rotten Tomatoes scores (optional, with a free [OMDb](https://www.omdbapi.com) key)
 > - TMDB user scores
 > - Cast pages with biography and best-known titles
+> - Similar titles on show and movie pages
 > - Where to stream, per account country (data by JustWatch)
 >
 > The changes are on the `deploy` branch. For the original project, its docs and its issues, go to [gulian/rewatch](https://github.com/gulian/rewatch).

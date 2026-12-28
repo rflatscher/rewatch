@@ -104,6 +104,13 @@ export const useTmdbScore = (kind: 'shows' | 'movies', id: number) =>
     staleTime: EXTRAS_STALE_MS,
   })
 
+export const useSimilar = (kind: 'shows' | 'movies', id: number) =>
+  useQuery({
+    queryKey: ['similar', kind, id],
+    queryFn: () => api.get<SearchResult[]>(`/api/${kind}/${id}/similar`),
+    staleTime: EXTRAS_STALE_MS,
+  })
+
 export const useHighlights = () =>
   useQuery({ queryKey: ['highlights'], queryFn: () => api.get<Highlights>('/api/library/highlights') })
 
