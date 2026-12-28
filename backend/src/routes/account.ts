@@ -33,11 +33,12 @@ export default async function accountRoutes(app: FastifyInstance) {
     const movieRatings = new Map(ratings.filter((r) => r.target === 'MOVIE').map((r) => [r.targetRef, r.value]))
 
     // Movies: aggregate one entry per movie with all watch dates.
-    const movieMap = new Map<number, { tmdbId: number; title: string; watchedAts: Date[] }>()
+    const movieMap = new Map<number, { tmdbId: number; title: string; watchedAts: Date[]; unknownDates: Date[] }>()
     for (const e of events) {
       if (!e.movie) continue
-      const entry = movieMap.get(e.movie.tmdbId) ?? { tmdbId: e.movie.tmdbId, title: e.movie.title, watchedAts: [] }
+      const entry = movieMap.get(e.movie.tmdbId) ?? { tmdbId: e.movie.tmdbId, title: e.movie.title, watchedAts: [], unknownDates: [] }
       entry.watchedAts.push(e.watchedAt)
+      if (e.dateUnknown) entry.unknownDates.push(e.watchedAt)
       movieMap.set(e.movie.tmdbId, entry)
     }
     const movieTitles = new Map(
@@ -70,11 +71,13 @@ export default async function accountRoutes(app: FastifyInstance) {
           season: e.episode!.season,
           number: e.episode!.number,
           watchedAt: e.watchedAt,
+          dateUnknown: e.dateUnknown,
         })),
       movies: [...movieMap.values()].map((m) => ({
         tmdbId: m.tmdbId,
         title: movieTitles.get(m.tmdbId) ?? m.title,
         watchedAts: m.watchedAts,
+        unknownDates: m.unknownDates,
         isFavorite: favoriteMovies.has(m.tmdbId),
         rating: movieRatings.get(m.tmdbId) ?? null,
       })),

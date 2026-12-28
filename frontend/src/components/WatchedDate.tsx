@@ -15,11 +15,14 @@ export default function WatchedDate({
   kind,
   id,
   watchedAt,
+  unknown,
   showDate = true,
 }: {
   kind: 'episodes' | 'movies'
   id: number
   watchedAt: string
+  /** The date is not known, so watchedAt is only when it was entered. */
+  unknown: boolean
   showDate?: boolean
 }) {
   const { t } = useTranslation()
@@ -27,6 +30,7 @@ export default function WatchedDate({
   const [picked, setPicked] = useState<string | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const old = new Date(watchedAt)
+  const oldDay = unknown ? '' : toDay(old)
 
   useEffect(() => () => clearTimeout(timer.current), [])
 
@@ -34,7 +38,7 @@ export default function WatchedDate({
     setPicked(day)
     clearTimeout(timer.current)
     const [y, m, d] = day.split('-').map(Number)
-    if (!y || y < 1900 || day === toDay(old)) return
+    if (!y || y < 1900 || day === oldDay) return
     timer.current = setTimeout(() => {
       // Same time of day as before, except that today must not end up ahead of now.
       const at = new Date(old)
@@ -49,14 +53,14 @@ export default function WatchedDate({
 
   return (
     <div className="text-dim text-[11.5px] font-semibold">
-      {showDate && `${t('common.watchedOn', { date: frDate(watchedAt) })} · `}
+      {unknown ? `${t('common.dateUnknown')} · ` : showDate && `${t('common.watchedOn', { date: frDate(watchedAt) })} · `}
       <label className="text-accent relative inline-block font-bold">
         {t('common.changeDate')}
         {/* Invisible on top of the text, so that a tap opens the system's picker. */}
         <input
           type="date"
           aria-label={t('common.changeDate')}
-          value={picked ?? toDay(old)}
+          value={picked ?? oldDay}
           max={toDay(new Date())}
           onChange={(e) => pick(e.target.value)}
           onClick={(e) => {
@@ -69,6 +73,23 @@ export default function WatchedDate({
           className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
         />
       </label>
+      {!unknown && (
+        <>
+          {' · '}
+          <button
+            type="button"
+            onClick={() => {
+              // A date still settling must not arrive after this.
+              clearTimeout(timer.current)
+              setPicked(null)
+              tracking.mutate({ method: 'patch', path: `/api/${kind}/${id}/watch`, body: { from: watchedAt, dateUnknown: true } })
+            }}
+            className="text-accent font-bold"
+          >
+            {t('common.forgotDate')}
+          </button>
+        </>
+      )}
     </div>
   )
 }

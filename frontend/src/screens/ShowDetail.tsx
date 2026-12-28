@@ -41,6 +41,7 @@ function SeasonBlock({
   const seen = aired.filter((e) => watched.has(e.id)).length
   const complete = aired.length > 0 && seen === aired.length
   const [open, setOpen] = useState(!complete && aired.length > 0)
+  const [asking, setAsking] = useState(false)
   const tracking = useTracking()
 
   return (
@@ -127,15 +128,43 @@ function SeasonBlock({
           {aired.length > 0 &&
             (() => {
               const allSeen = aired.every((e) => watched.has(e.id))
+              if (asking && !allSeen) {
+                const mark = (dateUnknown: boolean) => {
+                  setAsking(false)
+                  tracking.mutate({ method: 'post', path: `/api/shows/${showId}/watch-bulk`, body: { season, dateUnknown } })
+                }
+                return (
+                  <div className="flex flex-col gap-2.5 border-t border-line px-4 py-3.5">
+                    <div className="text-center text-[13px] font-bold">{t('show.askWhen')}</div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => mark(false)}
+                        className="border-border text-text flex-1 rounded-xl border-[1.5px] px-1 py-2.5 text-[12.5px] font-bold"
+                      >
+                        {t('show.watchedNow')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => mark(true)}
+                        className="border-border text-text flex-1 rounded-xl border-[1.5px] px-1 py-2.5 text-[12.5px] font-bold"
+                      >
+                        {t('show.watchedSometime')}
+                      </button>
+                    </div>
+                    <button type="button" onClick={() => setAsking(false)} className="text-muted text-xs font-bold">
+                      {t('common.cancel')}
+                    </button>
+                  </div>
+                )
+              }
               return (
                 <button
                   type="button"
                   onClick={() =>
-                    tracking.mutate({
-                      method: 'post',
-                      path: `/api/shows/${showId}/${allSeen ? 'unwatch-bulk' : 'watch-bulk'}`,
-                      body: { season },
-                    })
+                    allSeen
+                      ? tracking.mutate({ method: 'post', path: `/api/shows/${showId}/unwatch-bulk`, body: { season } })
+                      : setAsking(true)
                   }
                   className="text-muted w-full border-t border-line px-4 py-3 text-center text-xs font-bold"
                 >

@@ -274,14 +274,14 @@ async function doRewatchImport(jobId: number, userId: number, buffer: Buffer): P
   for (const ep of episodes) epIndex.set(`${ep.showTmdbId}:${ep.season}:${ep.number}`, ep.id)
 
   let unmatchedEpisodes = 0
-  const events: { userId: number; episodeId: number; watchedAt: Date }[] = []
+  const events: { userId: number; episodeId: number; watchedAt: Date; dateUnknown: boolean }[] = []
   for (const ev of data.episodeWatches) {
     const episodeId = epIndex.get(`${ev.showTmdbId}:${ev.season}:${ev.number}`)
     if (!episodeId) {
       unmatchedEpisodes++
       continue
     }
-    events.push({ userId, episodeId, watchedAt: ev.watchedAt })
+    events.push({ userId, episodeId, watchedAt: ev.watchedAt, dateUnknown: ev.dateUnknown })
   }
   const inserted = await prisma.watchEvent.createMany({ data: events, skipDuplicates: true })
   await setProgress(jobId, 'episodes', data.episodeWatches.length, data.episodeWatches.length)
@@ -310,7 +310,7 @@ async function doRewatchImport(jobId: number, userId: number, buffer: Buffer): P
   let doneMovies = 0
   for (const m of data.movies) {
     try {
-      await applyMovieMatch(userId, m.tmdbId, 'WATCHED', m.watchedAts)
+      await applyMovieMatch(userId, m.tmdbId, 'WATCHED', m.watchedAts, m.unknownDates)
       await setFavorite(userId, 'MOVIE', m.tmdbId, m.isFavorite)
       if (await setRating(userId, 'MOVIE', m.tmdbId, m.rating)) ratings++
       autoMatched++
@@ -375,11 +375,18 @@ export async function applyMovieMatch(
   movieTmdbId: number,
   kind: 'WATCHED' | 'WATCHLIST',
   watchedAts: Date[],
+  unknownDates: Date[] = [],
 ) {
   await cacheMovie(movieTmdbId)
   if (kind === 'WATCHED') {
+    const unknown = new Set(unknownDates.map((d) => d.getTime()))
     await prisma.watchEvent.createMany({
-      data: watchedAts.map((watchedAt) => ({ userId, movieId: movieTmdbId, watchedAt })),
+      data: watchedAts.map((watchedAt) => ({
+        userId,
+        movieId: movieTmdbId,
+        watchedAt,
+        dateUnknown: unknown.has(watchedAt.getTime()),
+      })),
       skipDuplicates: true,
     })
   } else {

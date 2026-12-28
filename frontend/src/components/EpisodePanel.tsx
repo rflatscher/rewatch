@@ -25,7 +25,7 @@ export default function EpisodePanel({ id }: { id: number }) {
         <div className="text-dim text-[12.5px]">{t('show.episodeNoPlot')}</div>
       )}
       {data.runtime && <div className="text-dim text-[11.5px] font-semibold">{runtimeLabel(data.runtime)}</div>}
-      {lastWatched && <WatchedDate kind="episodes" id={id} watchedAt={lastWatched} />}
+      {lastWatched && <WatchedDate kind="episodes" id={id} watchedAt={lastWatched} unknown={data.unknownDates.includes(lastWatched)} />}
     </div>
   )
 }

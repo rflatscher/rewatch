@@ -166,16 +166,20 @@ export default async function libraryRoutes(app: FastifyInstance) {
             JOIN episodes e ON e.id = w.episode_id
             WHERE w.user_id = ${userId} AND e.show_tmdb_id = f.show_tmdb_id
               AND e.season > 0 AND ${airedSql('e')}) AS seen,
+          -- NULL when no date is known; those go last, latest entry first.
+          (SELECT max(w.watched_at) FILTER (WHERE NOT w.date_unknown) FROM watch_events w
+            JOIN episodes e ON e.id = w.episode_id
+            WHERE w.user_id = ${userId} AND e.show_tmdb_id = f.show_tmdb_id) AS last_watched_at,
           (SELECT max(w.watched_at) FROM watch_events w
             JOIN episodes e ON e.id = w.episode_id
-            WHERE w.user_id = ${userId} AND e.show_tmdb_id = f.show_tmdb_id) AS last_watched_at
+            WHERE w.user_id = ${userId} AND e.show_tmdb_id = f.show_tmdb_id) AS last_entry_at
         FROM follows f
         JOIN shows s ON s.tmdb_id = f.show_tmdb_id
         WHERE f.user_id = ${userId} AND s.status IN ('Ended', 'Canceled')
       )
       SELECT show_tmdb_id, last_watched_at FROM counts
       WHERE aired > 0 AND seen = aired
-      ORDER BY last_watched_at DESC NULLS LAST
+      ORDER BY last_watched_at DESC NULLS LAST, last_entry_at DESC
     `)
     const showById = new Map(
       (
@@ -186,12 +190,12 @@ export default async function libraryRoutes(app: FastifyInstance) {
       ).map((s) => [s.tmdbId, s]),
     )
 
-    const movieRows = await prisma.$queryRaw<{ movie_id: number; last_watched_at: Date }[]>(Prisma.sql`
-      SELECT w.movie_id, max(w.watched_at) AS last_watched_at
+    const movieRows = await prisma.$queryRaw<{ movie_id: number; last_watched_at: Date | null }[]>(Prisma.sql`
+      SELECT w.movie_id, max(w.watched_at) FILTER (WHERE NOT w.date_unknown) AS last_watched_at
       FROM watch_events w
       WHERE w.user_id = ${userId} AND w.movie_id IS NOT NULL
       GROUP BY w.movie_id
-      ORDER BY last_watched_at DESC
+      ORDER BY last_watched_at DESC NULLS LAST, max(w.watched_at) DESC
     `)
     const movieById = new Map(
       (
@@ -389,7 +393,7 @@ export default async function libraryRoutes(app: FastifyInstance) {
       prisma.watchEvent.findMany({
         where: { userId, movieId: params.data.id },
         orderBy: { watchedAt: 'asc' },
-        select: { watchedAt: true },
+        select: { watchedAt: true, dateUnknown: true },
       }),
       prisma.movieWatchlistEntry.findUnique({
         where: { userId_movieTmdbId: { userId, movieTmdbId: params.data.id } },
@@ -404,6 +408,7 @@ export default async function libraryRoutes(app: FastifyInstance) {
 
     return {
       watchedAts: events.map((e) => e.watchedAt),
+      unknownDates: events.filter((e) => e.dateUnknown).map((e) => e.watchedAt),
       watchlistState: entry?.state ?? null,
       rating: rating?.value ?? null,
       isFavorite: favorite !== null,

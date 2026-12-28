@@ -216,9 +216,14 @@ export default async function catalogRoutes(app: FastifyInstance) {
     const events = await prisma.watchEvent.findMany({
       where: { userId: request.user!.id, episodeId: episode.id },
       orderBy: { watchedAt: 'asc' },
-      select: { watchedAt: true },
+      select: { watchedAt: true, dateUnknown: true },
     })
-    return { ...details, runtime: episode.runtime, watchedAts: events.map((e) => e.watchedAt) }
+    return {
+      ...details,
+      runtime: episode.runtime,
+      watchedAts: events.map((e) => e.watchedAt),
+      unknownDates: events.filter((e) => e.dateUnknown).map((e) => e.watchedAt),
+    }
   })
 
   const regionsCache = new TtlCache<string[]>()

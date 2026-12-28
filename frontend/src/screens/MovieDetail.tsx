@@ -24,7 +24,7 @@ export default function MovieDetail() {
   if (isLoading || !movie) return <Spinner />
 
   const watchCount = user?.watchedAts.length ?? 0
-  const firstWatch = user?.watchedAts[0]
+  const firstWatch = user?.watchedAts.find((d) => !user.unknownDates.includes(d))
   const lastWatch = user?.watchedAts.at(-1)
   const backdrop = tmdbImage(movie.backdropPath, 'w780')
 
@@ -106,7 +106,7 @@ export default function MovieDetail() {
               onClick={() => tracking.mutate({ method: 'delete', path: `/api/movies/${movieId}/watch?scope=last` })}
               className="bg-accent text-ink flex flex-1 items-center justify-center gap-1.75 rounded-xl px-1 py-2.75 text-[13px] font-extrabold"
             >
-              {firstWatch ? t('movie.watchedOn', { date: frDate(firstWatch) }) : '✓'}
+              {firstWatch ? t('movie.watchedOn', { date: frDate(firstWatch) }) : t('movie.watched')}
             </button>
             <button
               type="button"
@@ -170,7 +170,7 @@ export default function MovieDetail() {
       {lastWatch && (
         <div className="px-5 pt-2.5">
           {/* The button above already names the date of a single viewing. */}
-          <WatchedDate kind="movies" id={movieId} watchedAt={lastWatch} showDate={watchCount > 1} />
+          <WatchedDate kind="movies" id={movieId} watchedAt={lastWatch} unknown={user!.unknownDates.includes(lastWatch)} showDate={watchCount > 1} />
         </div>
       )}
 

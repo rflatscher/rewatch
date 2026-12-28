@@ -17,8 +17,11 @@ const followBody = z.object({
 
 // Moves one viewing to another day. It is named by its current date rather than
 // by "the latest": once moved it may no longer be, and a second change would then
-// hit a different viewing.
-const moveBody = z.object({ from: z.coerce.date(), to: z.coerce.date() })
+// hit a different viewing. Without a new date it becomes one nobody remembers.
+const moveBody = z.union([
+  z.object({ from: z.coerce.date(), to: z.coerce.date() }),
+  z.object({ from: z.coerce.date(), dateUnknown: z.literal(true) }),
+])
 // Some slack for clocks that run ahead of the server's.
 const inFuture = (d: Date) => d.getTime() > Date.now() + 5 * 60_000
 
@@ -131,12 +134,13 @@ export default async function trackingRoutes(app: FastifyInstance) {
       .object({
         season: z.number().int().min(0).optional(),
         upTo: z.object({ season: z.number().int().min(0), number: z.number().int().min(1) }).optional(),
+        dateUnknown: z.boolean().default(false),
       })
       .refine((b) => (b.season !== undefined) !== (b.upTo !== undefined), 'season XOR upTo')
       .safeParse(request.body)
     if (!params.success || !body.success) return reply.code(400).send({ error: 'invalid_input' })
 
-    const { season, upTo } = body.data
+    const { season, upTo, dateUnknown } = body.data
     const episodes = await prisma.episode.findMany({
       where: {
         showTmdbId: params.data.id,
@@ -160,7 +164,7 @@ export default async function trackingRoutes(app: FastifyInstance) {
     const now = new Date()
     const fresh = episodes.filter((e) => !seenIds.has(e.id))
     const created = await prisma.watchEvent.createMany({
-      data: fresh.map((e) => ({ userId: request.user!.id, episodeId: e.id, watchedAt: now })),
+      data: fresh.map((e) => ({ userId: request.user!.id, episodeId: e.id, watchedAt: now, dateUnknown })),
     })
     if (created.count > 0) {
       await ensureFollowed(request.user!.id, params.data.id)
@@ -263,14 +267,17 @@ export default async function trackingRoutes(app: FastifyInstance) {
     app.patch(`/api/${path}/:id/watch`, { preHandler: app.requireAuth }, async (request, reply) => {
       const params = idParam.safeParse(request.params)
       const body = moveBody.safeParse(request.body)
-      if (!params.success || !body.success || inFuture(body.data.to)) {
-        return reply.code(400).send({ error: 'invalid_input' })
-      }
+      if (!params.success || !body.success) return reply.code(400).send({ error: 'invalid_input' })
+      const { from } = body.data
+      const to = 'to' in body.data ? body.data.to : null
+      if (to && inFuture(to)) return reply.code(400).send({ error: 'invalid_input' })
       const viewing = { userId: request.user!.id, [column]: params.data.id }
-      if (await prisma.watchEvent.findFirst({ where: { ...viewing, watchedAt: body.data.to } })) return { ok: true }
+      if (to && to.getTime() !== from.getTime()) {
+        if (await prisma.watchEvent.findFirst({ where: { ...viewing, watchedAt: to } })) return { ok: true }
+      }
       const moved = await prisma.watchEvent.updateMany({
-        where: { ...viewing, watchedAt: body.data.from },
-        data: { watchedAt: body.data.to },
+        where: { ...viewing, watchedAt: from },
+        data: to ? { watchedAt: to, dateUnknown: false } : { dateUnknown: true },
       })
       if (moved.count === 0) return reply.code(404).send({ error: 'not_found' })
       return { ok: true }

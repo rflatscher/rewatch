@@ -81,7 +81,7 @@ export type WatchlistShow = {
 export type Watchlist = { shows: WatchlistShow[]; movies: Movie[]; archivedMovies: Movie[] }
 export type WatchedLibrary = {
   finishedShows: (Show & { lastWatchedAt: string | null })[]
-  movies: (Movie & { lastWatchedAt: string })[]
+  movies: (Movie & { lastWatchedAt: string | null })[]
 }
 
 export type CalendarEpisode = Episode & { show: Pick<Show, 'tmdbId' | 'name' | 'posterPath'> & { network?: string | null } }
@@ -134,6 +134,8 @@ export type EpisodeDetails = {
   stillPath: string | null
   runtime: number | null
   watchedAts: string[]
+  /** Those of watchedAts whose date the user does not remember. */
+  unknownDates: string[]
 }
 
 export type LibraryShow = {
@@ -146,10 +148,18 @@ export type LibraryShow = {
 
 export type ShowDetail = Show & { episodes: Episode[] }
 export type ShowUser = { follow: Follow | null; rating: number | null; isFavorite: boolean; watchedEpisodeIds: number[] }
-export type MovieUser = { watchedAts: string[]; watchlistState: FollowState | null; rating: number | null; isFavorite: boolean }
+export type MovieUser = {
+  watchedAts: string[]
+  /** Those of watchedAts whose date the user does not remember. */
+  unknownDates: string[]
+  watchlistState: FollowState | null
+  rating: number | null
+  isFavorite: boolean
+}
 
 export type Stats = {
   totalMinutes: number
+  undatedMinutes: number
   episodesWatched: number
   moviesWatched: number
   showsCompleted: number

@@ -35,6 +35,7 @@ const schema = z.object({
         season: z.number().int().min(0),
         number: z.number().int().min(0),
         watchedAt: date,
+        dateUnknown: z.boolean().default(false),
       }),
     )
     .default([]),
@@ -44,6 +45,8 @@ const schema = z.object({
         tmdbId,
         title: z.string().default(''),
         watchedAts: z.array(date).default([]),
+        // Those of watchedAts that are only the moment of entry.
+        unknownDates: z.array(date).default([]),
         isFavorite: z.boolean().default(false),
         rating,
       }),

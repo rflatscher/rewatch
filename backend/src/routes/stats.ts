@@ -32,7 +32,7 @@ export default async function statsRoutes(app: FastifyInstance) {
       FROM watch_events w
       LEFT JOIN episodes e ON e.id = w.episode_id
       LEFT JOIN movies m ON m.tmdb_id = w.movie_id
-      WHERE w.user_id = ${userId}
+      WHERE w.user_id = ${userId} AND NOT w.date_unknown
       GROUP BY 1 ORDER BY 1
     `)
 
@@ -86,8 +86,11 @@ export default async function statsRoutes(app: FastifyInstance) {
     `)
 
     const t = totals[0]!
+    const totalMinutes = Number(t.episode_minutes ?? 0) + Number(t.movie_minutes ?? 0)
     return {
-      totalMinutes: Number(t.episode_minutes ?? 0) + Number(t.movie_minutes ?? 0),
+      totalMinutes,
+      // Viewings without a known date: in the totals, but in no month.
+      undatedMinutes: totalMinutes - byMonth.reduce((n, r) => n + Number(r.minutes), 0),
       episodesWatched: Number(t.episodes),
       moviesWatched: Number(t.movies),
       showsCompleted: Number(completed[0]!.count),

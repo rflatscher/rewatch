@@ -99,6 +99,11 @@ export default function Stats() {
               </div>
             ))}
           </div>
+          {data.undatedMinutes > 0 && (
+            <div className="text-dim mt-2.5 text-[11px] font-semibold">
+              {t('stats.undated', { hours: Math.round(data.undatedMinutes / 60).toLocaleString(numberLocale) })}
+            </div>
+          )}
         </div>
 
         {/* Genres */}

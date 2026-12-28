@@ -330,7 +330,7 @@ export default function Search() {
                 to: `/movie/${m.tmdbId}`,
                 title: m.title,
                 posterPath: m.posterPath,
-                subtitle: frDate(m.lastWatchedAt),
+                subtitle: m.lastWatchedAt ? frDate(m.lastWatchedAt) : undefined,
               }))}
             />
           )}

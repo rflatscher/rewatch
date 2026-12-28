@@ -5,7 +5,7 @@
 > - TMDB user scores
 > - Cast pages with biography and best-known titles
 > - Episode details: tap an episode for its plot and picture
-> - Change the date of a viewing
+> - Change the date of a viewing, or mark it as unknown to keep it out of the monthly chart
 > - Similar titles on show and movie pages
 > - Where to stream, per account country, and a filter for your own services (data by JustWatch)
 >

@@ -276,6 +276,9 @@ model WatchEvent {
   episodeId Int?     @map("episode_id")
   movieId   Int?     @map("movie_id")
   watchedAt DateTime @map("watched_at")
+  // The user does not remember when: watchedAt is then only the moment of entry.
+  // It still orders and identifies the viewing, but is not to be shown or charted.
+  dateUnknown Boolean @default(false) @map("date_unknown")
 
   user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   episode Episode? @relation(fields: [episodeId], references: [id])
