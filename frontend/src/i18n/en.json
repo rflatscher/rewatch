@@ -13,6 +13,8 @@
     "back": "Back",
     "networkError": "Network error",
     "similar": "You might also like",
+    "watchedOn": "Last watched {{date}}",
+    "changeDate": "Change date",
     "movie": "Movie",
     "show": "Show",
     "myRating": "My rating"

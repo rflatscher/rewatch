@@ -15,6 +15,13 @@ const followBody = z.object({
   state: z.enum(FollowState).optional(),
 })
 
+// Moves one viewing to another day. It is named by its current date rather than
+// by "the latest": once moved it may no longer be, and a second change would then
+// hit a different viewing.
+const moveBody = z.object({ from: z.coerce.date(), to: z.coerce.date() })
+// Some slack for clocks that run ahead of the server's.
+const inFuture = (d: Date) => d.getTime() > Date.now() + 5 * 60_000
+
 // Marking an episode as watched implies following the show (TV Time behavior).
 // Doesn't touch the state if a follow already exists (archived stays archived).
 async function ensureFollowed(userId: number, showTmdbId: number) {
@@ -246,6 +253,29 @@ export default async function trackingRoutes(app: FastifyInstance) {
     })
     return { ok: true }
   })
+
+  // Not mirrored to Trakt: it can only drop every viewing of a title and add one
+  // back, which would lose the others.
+  for (const [path, column] of [
+    ['episodes', 'episodeId'],
+    ['movies', 'movieId'],
+  ] as const) {
+    app.patch(`/api/${path}/:id/watch`, { preHandler: app.requireAuth }, async (request, reply) => {
+      const params = idParam.safeParse(request.params)
+      const body = moveBody.safeParse(request.body)
+      if (!params.success || !body.success || inFuture(body.data.to)) {
+        return reply.code(400).send({ error: 'invalid_input' })
+      }
+      const viewing = { userId: request.user!.id, [column]: params.data.id }
+      if (await prisma.watchEvent.findFirst({ where: { ...viewing, watchedAt: body.data.to } })) return { ok: true }
+      const moved = await prisma.watchEvent.updateMany({
+        where: { ...viewing, watchedAt: body.data.from },
+        data: { watchedAt: body.data.to },
+      })
+      if (moved.count === 0) return reply.code(404).send({ error: 'not_found' })
+      return { ok: true }
+    })
+  }
 
   // ——— Ratings ———
 

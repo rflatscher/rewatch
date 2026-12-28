@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useEpisode } from '../api/hooks'
 import { runtimeLabel, tmdbImage } from '../lib/format'
 import { Spinner } from './ui'
+import WatchedDate from './WatchedDate'
 
 export default function EpisodePanel({ id }: { id: number }) {
   const { t } = useTranslation()
@@ -11,6 +12,7 @@ export default function EpisodePanel({ id }: { id: number }) {
   if (isError) return <div className="text-dim px-4 pb-3.5 text-[12.5px]">{t('show.episodeError')}</div>
   if (!data) return <Spinner />
 
+  const lastWatched = data.watchedAts.at(-1)
   const still = tmdbImage(data.stillPath, 'w780')
   return (
     <div className="flex flex-col gap-2 px-4 pb-3.5">
@@ -23,6 +25,7 @@ export default function EpisodePanel({ id }: { id: number }) {
         <div className="text-dim text-[12.5px]">{t('show.episodeNoPlot')}</div>
       )}
       {data.runtime && <div className="text-dim text-[11.5px] font-semibold">{runtimeLabel(data.runtime)}</div>}
+      {lastWatched && <WatchedDate kind="episodes" id={id} watchedAt={lastWatched} />}
     </div>
   )
 }

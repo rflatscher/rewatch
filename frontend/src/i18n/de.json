@@ -13,6 +13,8 @@
     "back": "Zurück",
     "networkError": "Netzwerkfehler",
     "similar": "Das könnte dir auch gefallen",
+    "watchedOn": "Zuletzt gesehen am {{date}}",
+    "changeDate": "Datum ändern",
     "movie": "Film",
     "show": "Serie",
     "myRating": "Meine Bewertung"

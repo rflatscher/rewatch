@@ -8,6 +8,7 @@ import RatingBadges from '../components/RatingBadges'
 import SimilarSection from '../components/SimilarSection'
 import StateMenu from '../components/StateMenu'
 import { Spinner, Stars } from '../components/ui'
+import WatchedDate from '../components/WatchedDate'
 import { frDate, initial, posterColor, runtimeLabel, tmdbImage } from '../lib/format'
 import { buzz } from '../lib/haptics'
 
@@ -24,6 +25,7 @@ export default function MovieDetail() {
 
   const watchCount = user?.watchedAts.length ?? 0
   const firstWatch = user?.watchedAts[0]
+  const lastWatch = user?.watchedAts.at(-1)
   const backdrop = tmdbImage(movie.backdropPath, 'w780')
 
   return (
@@ -164,6 +166,13 @@ export default function MovieDetail() {
           </>
         )}
       </div>
+
+      {lastWatch && (
+        <div className="px-5 pt-2.5">
+          {/* The button above already names the date of a single viewing. */}
+          <WatchedDate kind="movies" id={movieId} watchedAt={lastWatch} showDate={watchCount > 1} />
+        </div>
+      )}
 
       <ProvidersSection kind="movies" tmdbId={movieId} />
 
