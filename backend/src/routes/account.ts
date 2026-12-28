@@ -32,6 +32,13 @@ export default async function accountRoutes(app: FastifyInstance) {
     const showRatings = new Map(ratings.filter((r) => r.target === 'SHOW').map((r) => [r.targetRef, r.value]))
     const movieRatings = new Map(ratings.filter((r) => r.target === 'MOVIE').map((r) => [r.targetRef, r.value]))
 
+    // Ratings point at episodes by our own id, which means nothing in another database.
+    const episodeRatings = new Map(ratings.filter((r) => r.target === 'EPISODE').map((r) => [r.targetRef, r.value]))
+    const ratedEpisodes = await prisma.episode.findMany({
+      where: { id: { in: [...episodeRatings.keys()] } },
+      select: { id: true, showTmdbId: true, season: true, number: true },
+    })
+
     // Movies: aggregate one entry per movie with all watch dates.
     const movieMap = new Map<number, { tmdbId: number; title: string; watchedAts: Date[]; unknownDates: Date[] }>()
     for (const e of events) {
@@ -73,6 +80,12 @@ export default async function accountRoutes(app: FastifyInstance) {
           watchedAt: e.watchedAt,
           dateUnknown: e.dateUnknown,
         })),
+      episodeRatings: ratedEpisodes.map((e) => ({
+        showTmdbId: e.showTmdbId,
+        season: e.season,
+        number: e.number,
+        rating: episodeRatings.get(e.id)!,
+      })),
       movies: [...movieMap.values()].map((m) => ({
         tmdbId: m.tmdbId,
         title: movieTitles.get(m.tmdbId) ?? m.title,

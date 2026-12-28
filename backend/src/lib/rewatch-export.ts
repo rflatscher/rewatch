@@ -39,6 +39,16 @@ const schema = z.object({
       }),
     )
     .default([]),
+  episodeRatings: z
+    .array(
+      z.object({
+        showTmdbId: tmdbId,
+        season: z.number().int().min(0),
+        number: z.number().int().min(0),
+        rating: z.number().int().min(1).max(10),
+      }),
+    )
+    .default([]),
   movies: z
     .array(
       z.object({

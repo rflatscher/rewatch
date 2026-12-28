@@ -301,6 +301,11 @@ async function doRewatchImport(jobId: number, userId: number, buffer: Buffer): P
     if (await setRating(userId, 'SHOW', s.tmdbId, s.rating)) ratings++
   }
 
+  for (const r of data.episodeRatings) {
+    const episodeId = epIndex.get(`${r.showTmdbId}:${r.season}:${r.number}`)
+    if (episodeId && (await setRating(userId, 'EPISODE', episodeId, r.rating))) ratings++
+  }
+
   // ——— 4. Movies: watches, favorites, ratings, watchlist ———
   const total = data.movies.length + data.movieWatchlist.length
   await setProgress(jobId, 'movies', 0, total)
@@ -356,7 +361,7 @@ async function setFavorite(userId: number, target: 'SHOW' | 'MOVIE', targetRef: 
 }
 
 /** File-wins rating. A null in the file clears a local rating. Returns true if one was set. */
-async function setRating(userId: number, target: 'SHOW' | 'MOVIE', targetRef: number, value: number | null) {
+async function setRating(userId: number, target: 'SHOW' | 'MOVIE' | 'EPISODE', targetRef: number, value: number | null) {
   if (value === null) {
     await prisma.rating.deleteMany({ where: { userId, target, targetRef } })
     return false

@@ -312,7 +312,7 @@ export default async function libraryRoutes(app: FastifyInstance) {
     if (!params.success) return reply.code(400).send({ error: 'invalid_id' })
     const userId = request.user!.id
 
-    const [follow, rating, favorite, watched] = await Promise.all([
+    const [follow, rating, favorite, watched, episodeRatings] = await Promise.all([
       prisma.follow.findUnique({
         where: { userId_showTmdbId: { userId, showTmdbId: params.data.id } },
       }),
@@ -327,6 +327,11 @@ export default async function libraryRoutes(app: FastifyInstance) {
         where: { userId, episode: { showTmdbId: params.data.id } },
         _count: true,
       }),
+      prisma.$queryRaw<{ id: number; value: number }[]>(Prisma.sql`
+        SELECT e.id, r.value FROM ratings r
+        JOIN episodes e ON e.id = r.target_ref
+        WHERE r.user_id = ${userId} AND r.target = 'EPISODE' AND e.show_tmdb_id = ${params.data.id}
+      `),
     ])
 
     return {
@@ -334,6 +339,7 @@ export default async function libraryRoutes(app: FastifyInstance) {
       rating: rating?.value ?? null,
       isFavorite: favorite !== null,
       watchedEpisodeIds: watched.map((w) => w.episodeId),
+      episodeRatings: Object.fromEntries(episodeRatings.map((r) => [r.id, r.value])),
     }
   })
 

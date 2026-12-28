@@ -1,13 +1,14 @@
-// What unfolds under an episode: picture and plot. Fetched on opening only,
+// What unfolds under an episode: picture, plot and the user's rating. Fetched on opening only,
 // which also keeps the plot out of sight until it is asked for.
 import { useTranslation } from 'react-i18next'
-import { useEpisode } from '../api/hooks'
+import { useEpisode, useTracking } from '../api/hooks'
 import { runtimeLabel, tmdbImage } from '../lib/format'
-import { Spinner } from './ui'
+import { Spinner, Stars } from './ui'
 import WatchedDate from './WatchedDate'
 
-export default function EpisodePanel({ id }: { id: number }) {
+export default function EpisodePanel({ id, rating }: { id: number; /** undefined: not aired yet, nothing to rate */ rating: number | null | undefined }) {
   const { t } = useTranslation()
+  const tracking = useTracking()
   const { data, isError } = useEpisode(id)
   if (isError) return <div className="text-dim px-4 pb-3.5 text-[12.5px]">{t('show.episodeError')}</div>
   if (!data) return <Spinner />
@@ -25,6 +26,18 @@ export default function EpisodePanel({ id }: { id: number }) {
         <div className="text-dim text-[12.5px]">{t('show.episodeNoPlot')}</div>
       )}
       {data.runtime && <div className="text-dim text-[11.5px] font-semibold">{runtimeLabel(data.runtime)}</div>}
+      {rating !== undefined && (
+        <Stars
+          value={rating}
+          onChange={(v) =>
+            tracking.mutate(
+              v === null
+                ? { method: 'delete', path: '/api/ratings', body: { target: 'EPISODE', targetRef: id } }
+                : { method: 'put', path: '/api/ratings', body: { target: 'EPISODE', targetRef: id, value: v } },
+            )
+          }
+        />
+      )}
       {lastWatched && <WatchedDate kind="episodes" id={id} watchedAt={lastWatched} unknown={data.unknownDates.includes(lastWatched)} />}
     </div>
   )

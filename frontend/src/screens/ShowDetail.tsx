@@ -25,6 +25,7 @@ function SeasonBlock({
   season,
   episodes,
   watched,
+  ratings,
   showId,
   openEpisode,
   onOpenEpisode,
@@ -32,11 +33,12 @@ function SeasonBlock({
   season: number
   episodes: Episode[]
   watched: Set<number>
+  ratings: Record<number, number>
   showId: number
   openEpisode: number | null
   onOpenEpisode: (id: number | null) => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const aired = episodes.filter((e) => hasAired(e))
   const seen = aired.filter((e) => watched.has(e.id)).length
   const complete = aired.length > 0 && seen === aired.length
@@ -95,6 +97,11 @@ function SeasonBlock({
                         </div>
                       )}
                     </div>
+                    {ratings[e.id] && (
+                      <span className="text-accent flex-none text-[11.5px] font-extrabold">
+                        ★ {(ratings[e.id] / 2).toLocaleString(i18n.language)}
+                      </span>
+                    )}
                     <span className="text-dim group-hover:text-text flex-none text-[13px] transition-colors">
                       {openEpisode === e.id ? '▾' : '▸'}
                     </span>
@@ -121,7 +128,7 @@ function SeasonBlock({
                     </button>
                   )}
                 </div>
-                {openEpisode === e.id && <EpisodePanel id={e.id} />}
+                {openEpisode === e.id && <EpisodePanel id={e.id} rating={future ? undefined : (ratings[e.id] ?? null)} />}
               </div>
             )
           })}
@@ -353,7 +360,7 @@ export default function ShowDetail() {
       {/* Seasons */}
       <div className="flex flex-col gap-2.5 px-4 pt-5">
         {seasons.map(([season, eps]) => (
-          <SeasonBlock key={season} season={season} episodes={eps} watched={watched} showId={showId} openEpisode={openEpisode} onOpenEpisode={setOpenEpisode} />
+          <SeasonBlock key={season} season={season} episodes={eps} watched={watched} ratings={user?.episodeRatings ?? {}} showId={showId} openEpisode={openEpisode} onOpenEpisode={setOpenEpisode} />
         ))}
       </div>
 

@@ -147,7 +147,14 @@ export type LibraryShow = {
 }
 
 export type ShowDetail = Show & { episodes: Episode[] }
-export type ShowUser = { follow: Follow | null; rating: number | null; isFavorite: boolean; watchedEpisodeIds: number[] }
+export type ShowUser = {
+  follow: Follow | null
+  rating: number | null
+  isFavorite: boolean
+  watchedEpisodeIds: number[]
+  /** By episode id, 1-10. */
+  episodeRatings: Record<number, number>
+}
 export type MovieUser = {
   watchedAts: string[]
   /** Those of watchedAts whose date the user does not remember. */
