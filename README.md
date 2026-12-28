@@ -1,5 +1,12 @@
 # Rewatch
 
+> **This is a fork of [gulian/rewatch](https://github.com/gulian/rewatch).** It adds:
+> - IMDb and Rotten Tomatoes scores (optional, with a free [OMDb](https://www.omdbapi.com) key)
+> - Cast pages with biography and best-known titles
+> - Where to stream, per account country (data by JustWatch)
+>
+> The changes are on the `deploy` branch. For the original project, its docs and its issues, go to [gulian/rewatch](https://github.com/gulian/rewatch).
+
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 [![Docker image](https://img.shields.io/badge/ghcr.io-gulian%2Frewatch-2496ED?logo=docker&logoColor=white)](https://github.com/gulian/rewatch/pkgs/container/rewatch)
 [![GitHub stars](https://img.shields.io/github/stars/gulian/rewatch?style=social)](https://github.com/gulian/rewatch)
