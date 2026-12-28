@@ -11,6 +11,7 @@ export type AuthUser = {
   language: string
   timezone: string
   region: string | null
+  streamingProviders: number[]
   isAdmin: boolean
   createdAt: Date
 }

@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Trans, useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api/client'
 import { useLegalInfo, useLibrary, useMe, usePending, useStats, useWatchRegions } from '../api/hooks'
+import ServicesModal from '../components/ServicesModal'
 import { ScreenTitle, Spinner } from '../components/ui'
 import { getCurrentSubscription, pushSupported, subscribeToPush, unsubscribeFromPush } from '../lib/push'
 import { isStandalone } from '../lib/install'
@@ -233,6 +234,7 @@ function RegionRow() {
       await api.patch('/api/auth/region', { region })
       await qc.invalidateQueries({ queryKey: ['me'] })
       await qc.invalidateQueries({ queryKey: ['providers'] })
+      await qc.invalidateQueries({ queryKey: ['streamable'] })
     } finally {
       setBusy(false)
     }
@@ -258,6 +260,31 @@ function RegionRow() {
         ))}
       </select>
     </div>
+  )
+}
+
+// The user's own services, for the "on my services" filter of the library.
+function ServicesRow() {
+  const { t } = useTranslation()
+  const { data: me } = useMe()
+  const [open, setOpen] = useState(false)
+  const count = me?.streamingProviders.length ?? 0
+
+  return (
+    <>
+      <button
+        type="button"
+        disabled={!me?.region}
+        onClick={() => setOpen(true)}
+        className="flex w-full items-center justify-between gap-3 border-t border-white/5 px-4 py-3.5 disabled:opacity-50"
+      >
+        <span className="text-sm font-semibold">{t('profile.services')}</span>
+        <span className="text-muted text-xs font-bold">
+          {!me?.region ? t('profile.servicesNeedRegion') : count > 0 ? t('profile.servicesCount', { n: count }) : t('profile.regionUnset')} ›
+        </span>
+      </button>
+      {open && me && <ServicesModal me={me} onClose={() => setOpen(false)} />}
+    </>
   )
 }
 
@@ -642,6 +669,7 @@ export default function Profile() {
           <LanguageRow />
           <TimezoneRow />
           <RegionRow />
+          <ServicesRow />
           <ThemeRow />
           <button
             type="button"

@@ -5,6 +5,7 @@ import * as tmdb from '../lib/tmdb.js'
 import { getMovieCached, getShowCached, localizeEpisodes, localizeMovies, localizeShows } from '../lib/catalog.js'
 import { LANG_TO_TMDB, toLang } from '../lib/langs.js'
 import { getScores, NO_SCORES, omdbConfigured, type OmdbScores } from '../lib/omdb.js'
+import { getOffers } from '../lib/providers.js'
 import { TtlCache } from '../lib/ttl-cache.js'
 
 const idParam = z.object({ id: z.coerce.number().int().positive() })
@@ -73,7 +74,6 @@ export default async function catalogRoutes(app: FastifyInstance) {
 
   // Extras of the detail pages, fetched on demand and only cached in-process.
   const castCache = new TtlCache<unknown>()
-  const providersCache = new TtlCache<Record<string, tmdb.TmdbOffers>>()
   const imdbCache = new TtlCache<{ imdbId: string | null } & OmdbScores>()
 
   for (const kind of ['shows', 'movies'] as const) {
@@ -109,20 +109,13 @@ export default async function catalogRoutes(app: FastifyInstance) {
       const { region } = request.user!
       if (!region) return { region: null, link: null, offers: [] }
 
-      // TMDB answers for every country at once, so one entry serves all users.
-      const key = `${kind}:${params.data.id}`
-      let countries = providersCache.get(key)
-      if (!countries) {
-        countries = (await tmdb.getWatchProviders(kind, params.data.id)).results
-        providersCache.set(key, countries)
-      }
-      const local = countries[region]
+      const local = await getOffers(kind, params.data.id, region)
       return {
         region,
-        link: local?.link ?? null,
+        link: local.link ?? null,
         offers: tmdb.OFFER_KINDS.map((type) => ({
           type,
-          providers: (local?.[type] ?? []).map((p) => ({
+          providers: (local[type] ?? []).map((p) => ({
             id: p.provider_id,
             name: p.provider_name,
             logoPath: p.logo_path,
@@ -236,6 +229,27 @@ export default async function catalogRoutes(app: FastifyInstance) {
       regionsCache.set('all', regions)
     }
     return regions
+  })
+
+  // Services to choose from in the account's country, best-known first.
+  const servicesCache = new TtlCache<{ id: number; name: string; logoPath: string | null }[]>()
+  app.get('/api/watch-providers', { preHandler: app.requireAuth }, async (request) => {
+    const { region } = request.user!
+    if (!region) return []
+    let services = servicesCache.get(region)
+    if (!services) {
+      const lists = await Promise.all([tmdb.getServices('shows', region), tmdb.getServices('movies', region)])
+      const byId = new Map<number, tmdb.TmdbService>()
+      for (const p of lists.flatMap((l) => l.results)) {
+        const known = byId.get(p.provider_id)
+        if (!known || p.display_priority < known.display_priority) byId.set(p.provider_id, p)
+      }
+      services = [...byId.values()]
+        .sort((a, b) => a.display_priority - b.display_priority)
+        .map((p) => ({ id: p.provider_id, name: p.provider_name, logoPath: p.logo_path }))
+      servicesCache.set(region, services)
+    }
+    return services
   })
 
   const personCache = new TtlCache<unknown>()

@@ -9,6 +9,8 @@ export type User = {
   timezone: string
   /** Country for streaming offers, null until chosen. */
   region: string | null
+  /** TMDB ids of the user's streaming services. */
+  streamingProviders: number[]
   isAdmin: boolean
   blocked: boolean
   verifyDeadline: string | null
@@ -104,12 +106,16 @@ export type Person = {
   knownFor: (SearchResult & { character: string | null })[]
 }
 
+export type StreamingService = { id: number; name: string; logoPath: string | null }
+
+export type Streamable = { shows: number[]; movies: number[]; incomplete: boolean }
+
 export type WatchProviders = {
   region: string | null
   link: string | null
   offers: {
     type: 'flatrate' | 'free' | 'ads' | 'rent' | 'buy'
-    providers: { id: number; name: string; logoPath: string | null }[]
+    providers: StreamingService[]
   }[]
 }
 

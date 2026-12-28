@@ -40,6 +40,7 @@ type UserRow = {
   language: string
   timezone: string
   region: string | null
+  streamingProviders: number[]
   isAdmin: boolean
   createdAt: Date
 }
@@ -52,6 +53,7 @@ const publicUser = (u: UserRow) => ({
   language: u.language,
   timezone: u.timezone,
   region: u.region,
+  streamingProviders: u.streamingProviders,
   isAdmin: u.isAdmin,
   // The frontend shows the gate when blocked, and the deadline before that.
   blocked: isBlocked(u),
@@ -158,6 +160,17 @@ export default async function authRoutes(app: FastifyInstance) {
     const user = await prisma.user.update({
       where: { id: request.user!.id },
       data: { region: body.data.region },
+    })
+    return publicUser(user)
+  })
+
+  // Streaming services the user has.
+  app.patch('/api/auth/streaming-providers', { preHandler: app.requireAuth }, async (request, reply) => {
+    const body = z.object({ providers: z.array(z.number().int().positive()).max(100) }).safeParse(request.body)
+    if (!body.success) return reply.code(400).send({ error: 'invalid_input' })
+    const user = await prisma.user.update({
+      where: { id: request.user!.id },
+      data: { streamingProviders: [...new Set(body.data.providers)] },
     })
     return publicUser(user)
   })

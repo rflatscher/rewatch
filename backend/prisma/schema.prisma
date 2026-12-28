@@ -22,6 +22,8 @@ model User {
   // ISO 3166-1 alpha-2 country whose streaming offers are shown. Null until the
   // user picks one: neither the language nor the timezone says it reliably.
   region          String?
+  // TMDB ids of the streaming services the user has, for the "on my services" filter.
+  streamingProviders Int[] @default([]) @map("streaming_providers")
   // Set manually in SQL only — no promotion UI, on purpose.
   isAdmin         Boolean   @default(false) @map("is_admin")
   // "Verify your email" reminder sent one day before lockout (keeps the daily job from sending duplicates).

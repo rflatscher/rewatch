@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useHighlights, useLibrary, useSearch, useTracking, useWatched, useWatchlist } from '../api/hooks'
+import { useHighlights, useLibrary, useMe, useSearch, useStreamable, useTracking, useWatched, useWatchlist } from '../api/hooks'
 import { Poster } from '../components/Poster'
 import { ProgressBar, ScreenTitle, Spinner } from '../components/ui'
 import { frDate } from '../lib/format'
@@ -124,10 +124,20 @@ export default function Search() {
   const favoriteMovies = (highlights?.favorites ?? []).filter((c) => c.kind === 'movie')
   const searching = q.trim().length > 0
 
-  const filteredLibrary = (library.data ?? []).filter((l) =>
-    filter === 'ALL' ? true : filter === 'FAVORITES' ? l.isFavorite : filter === 'WATCHED' ? false : l.state === filter,
+  // "On my services" narrows the for-later view, once services are chosen.
+  const { data: me } = useMe()
+  const [onlyMine, setOnlyMine] = useState(false)
+  const canFilterMine = filter === 'FOR_LATER' && !!me?.region && me.streamingProviders.length > 0
+  const mineActive = canFilterMine && onlyMine
+  const streamable = useStreamable(mineActive)
+  const onMine = (kind: 'shows' | 'movies', id: number) => !mineActive || !!streamable.data?.[kind].includes(id)
+
+  const filteredLibrary = (library.data ?? []).filter(
+    (l) =>
+      (filter === 'ALL' ? true : filter === 'FAVORITES' ? l.isFavorite : filter === 'WATCHED' ? false : l.state === filter) &&
+      onMine('shows', l.show.tmdbId),
   )
-  const forLaterMovies = watchlist?.movies ?? []
+  const forLaterMovies = (watchlist?.movies ?? []).filter((m) => onMine('movies', m.tmdbId))
   const archivedMovies = watchlist?.archivedMovies ?? []
   const finishedShows = watched.data?.finishedShows ?? []
   const watchedMovies = watched.data?.movies ?? []
@@ -161,7 +171,7 @@ export default function Search() {
   // account must see it too, not just people following shows.
   const hasLibrary =
     (library.data?.length ?? 0) > 0 ||
-    forLaterMovies.length > 0 ||
+    (watchlist?.movies.length ?? 0) > 0 ||
     archivedMovies.length > 0 ||
     favoriteMovies.length > 0 ||
     finishedShows.length > 0 ||
@@ -236,6 +246,22 @@ export default function Search() {
               </div>
             </>
           )}
+          {canFilterMine && (
+            <button
+              type="button"
+              aria-pressed={onlyMine}
+              onClick={() => setOnlyMine(!onlyMine)}
+              className={`self-start rounded-full border px-3.5 py-1.5 text-[12px] font-extrabold transition-colors ${
+                onlyMine ? 'border-accent bg-accent text-ink' : 'text-muted border-border bg-transparent'
+              }`}
+            >
+              {t('search.onMyServices')}
+            </button>
+          )}
+          {mineActive && streamable.isLoading && <Spinner />}
+          {mineActive && (streamable.isError || streamable.data?.incomplete) && (
+            <div className="text-dim px-1 text-[12px] font-semibold">{t('search.servicesIncomplete')}</div>
+          )}
           {hasBothTypes && (
             <div className="flex gap-1.5 py-0.5">
               {(['shows', 'movies'] as const).map((key) => (
@@ -277,7 +303,8 @@ export default function Search() {
               !showFavoriteMovies &&
               !showFinishedShows &&
               !showWatchedMovies &&
-              !(filter === 'WATCHED' && watched.isLoading) && (
+              !(filter === 'WATCHED' && watched.isLoading) &&
+              !(mineActive && !streamable.data) && (
                 <div className="text-dim col-span-full py-8 text-center text-sm">{t('search.filterEmpty')}</div>
               )}
           </div>

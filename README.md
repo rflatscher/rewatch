@@ -7,7 +7,7 @@
 > - Episode details: tap an episode for its plot and picture
 > - Change the date of a viewing
 > - Similar titles on show and movie pages
-> - Where to stream, per account country (data by JustWatch)
+> - Where to stream, per account country, and a filter for your own services (data by JustWatch)
 >
 > The changes are on the `deploy` branch. For the original project, its docs and its issues, go to [gulian/rewatch](https://github.com/gulian/rewatch).
 

@@ -1,6 +1,7 @@
 // Aggregated reads: "up next" home, calendar, per-user overlays for detail pages.
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
+import { filterIncluded } from '../lib/providers.js'
 import { prisma } from '../lib/prisma.js'
 import { Prisma } from '../generated/prisma/client.js'
 import { localizeEpisodes, localizeMovies, localizeShows } from '../lib/catalog.js'
@@ -279,6 +280,26 @@ export default async function libraryRoutes(app: FastifyInstance) {
       (await localizeShows(episodes.map((e) => e.show), lang)).map((s) => [s.tmdbId, s.name]),
     )
     return localized.map((e) => ({ ...e, show: { ...e.show, name: showNames.get(e.show.tmdbId) ?? e.show.name } }))
+  })
+
+  // For-later titles the user can watch right now on their own services.
+  app.get('/api/library/streamable', { preHandler: app.requireAuth }, async (request) => {
+    const { id: userId, region, streamingProviders } = request.user!
+    if (!region || streamingProviders.length === 0) return { shows: [], movies: [], incomplete: false }
+    const [shows, movies] = await Promise.all([
+      prisma.follow.findMany({ where: { userId, state: 'FOR_LATER' }, select: { showTmdbId: true } }),
+      prisma.movieWatchlistEntry.findMany({ where: { userId, state: 'FOR_LATER' }, select: { movieTmdbId: true } }),
+    ])
+    const { included, incomplete } = await filterIncluded(
+      [
+        ...shows.map((s) => ({ kind: 'shows' as const, tmdbId: s.showTmdbId })),
+        ...movies.map((m) => ({ kind: 'movies' as const, tmdbId: m.movieTmdbId })),
+      ],
+      region,
+      streamingProviders,
+    )
+    const ids = (kind: 'shows' | 'movies') => included.filter((t) => t.kind === kind).map((t) => t.tmdbId)
+    return { shows: ids('shows'), movies: ids('movies'), incomplete }
   })
 
   // Per-user overlay for a show page: follow, rating, watched episodes.

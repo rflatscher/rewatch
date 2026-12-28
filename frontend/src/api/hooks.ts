@@ -18,6 +18,8 @@ import type {
   ShowDetail,
   ShowUser,
   Stats,
+  Streamable,
+  StreamingService,
   TmdbScore,
   User,
   WatchedLibrary,
@@ -90,6 +92,19 @@ export const useWatchRegions = () =>
     queryFn: () => api.get<string[]>('/api/watch-regions'),
     staleTime: Infinity,
   })
+
+/** Services available in the country, which is only part of the key: the server knows it. */
+export const useStreamingServices = (region: string | null, enabled = true) =>
+  useQuery({
+    queryKey: ['streaming-services', region],
+    queryFn: () => api.get<StreamingService[]>('/api/watch-providers'),
+    staleTime: EXTRAS_STALE_MS,
+    enabled: enabled && region !== null,
+  })
+
+/** For-later titles on the user's own services. Only asked for when filtering. */
+export const useStreamable = (enabled: boolean) =>
+  useQuery({ queryKey: ['streamable'], queryFn: () => api.get<Streamable>('/api/library/streamable'), enabled })
 
 export const useImdb = (kind: 'shows' | 'movies', id: number) =>
   useQuery({
@@ -182,7 +197,7 @@ export function useTracking() {
   const invalidate = () =>
     qc.invalidateQueries({
       predicate: (q) =>
-        ['watchlist', 'watched', 'calendar', 'library', 'stats', 'show-user', 'movie-user', 'pending', 'highlights', 'episode'].includes(
+        ['watchlist', 'watched', 'calendar', 'library', 'stats', 'show-user', 'movie-user', 'pending', 'highlights', 'episode', 'streamable'].includes(
           q.queryKey[0] as string,
         ),
     })

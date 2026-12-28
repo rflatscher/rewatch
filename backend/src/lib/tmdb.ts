@@ -171,6 +171,12 @@ export type TmdbOffers = { link?: string } & Partial<Record<(typeof OFFER_KINDS)
 export const getWatchProviders = (kind: 'shows' | 'movies', tmdbId: number) =>
   tmdb<{ results: Record<string, TmdbOffers> }>(`/${kind === 'shows' ? 'tv' : 'movie'}/${tmdbId}/watch/providers`)
 
+export type TmdbService = TmdbProvider & { display_priority: number }
+
+/** Every service with offers in a country, for shows or for movies. */
+export const getServices = (kind: 'shows' | 'movies', region: string) =>
+  tmdb<{ results: TmdbService[] }>(`/watch/providers/${kind === 'shows' ? 'tv' : 'movie'}`, { watch_region: region })
+
 /** Countries JustWatch covers. */
 export const getWatchRegions = () => tmdb<{ results: { iso_3166_1: string }[] }>('/watch/providers/regions')
 
