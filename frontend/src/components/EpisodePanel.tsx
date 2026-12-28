@@ -17,7 +17,7 @@ export default function EpisodePanel({ id }: { id: number }) {
   return (
     <div className="flex flex-col gap-2 px-4 pb-3.5">
       {still && (
-        <img src={still} alt="" loading="lazy" className="bg-track aspect-video w-full rounded-[10px] object-cover sm:max-w-sm" />
+        <img src={still} alt="" loading="lazy" className="bg-track aspect-video w-full rounded-[10px] object-cover" />
       )}
       {data.overview ? (
         <div className="text-soft text-[13px] leading-relaxed">{data.overview}</div>

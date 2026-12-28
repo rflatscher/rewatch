@@ -76,22 +76,27 @@ function SeasonBlock({
             const at = knownAirInstant(e)
             return (
               <div key={e.id} className="border-b border-white/[.045] last:border-b-0">
-                <div className={`flex items-center gap-3 px-4 py-2.75 ${future ? 'opacity-45' : ''}`}>
-                  <span className="text-dim w-7.5 flex-none text-xs font-extrabold">E{String(e.number).padStart(2, '0')}</span>
+                <div className={`hover:bg-track/40 flex items-center gap-3 px-4 py-2.75 transition-colors ${future ? 'opacity-45' : ''}`}>
                   <button
                     type="button"
                     aria-expanded={openEpisode === e.id}
                     onClick={() => onOpenEpisode(openEpisode === e.id ? null : e.id)}
-                    className="min-w-0 flex-1 text-left"
+                    className="group flex min-w-0 flex-1 items-center gap-3 text-left"
                   >
-                    <div className="truncate text-[13.5px] leading-tight font-semibold">
-                      {e.name ?? t('show.episodeFallback', { n: e.number })}
-                    </div>
-                    {e.airDate && (
-                      <div className="text-dim mt-0.5 text-[11px] font-semibold">
-                        {at ? `${frDate(at)} · ${clockTime(at)}` : frDate(e.airDate)}
+                    <span className="text-dim w-7.5 flex-none text-xs font-extrabold">E{String(e.number).padStart(2, '0')}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[13.5px] leading-tight font-semibold">
+                        {e.name ?? t('show.episodeFallback', { n: e.number })}
                       </div>
-                    )}
+                      {e.airDate && (
+                        <div className="text-dim mt-0.5 text-[11px] font-semibold">
+                          {at ? `${frDate(at)} · ${clockTime(at)}` : frDate(e.airDate)}
+                        </div>
+                      )}
+                    </div>
+                    <span className="text-dim group-hover:text-text flex-none text-[13px] transition-colors">
+                      {openEpisode === e.id ? '▾' : '▸'}
+                    </span>
                   </button>
                   {future ? (
                     <div className="text-dim border-border flex-none rounded-[7px] border-[1.5px] px-2 py-1 text-[10px] font-extrabold tracking-wider uppercase">

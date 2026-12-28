@@ -4,6 +4,14 @@
 @import '@fontsource/jetbrains-mono/500.css';
 @import '@fontsource/jetbrains-mono/700.css';
 
+/* Tailwind 4 leaves buttons with the arrow cursor, which hides that they can be
+   clicked, most of all those that do not look like buttons (episodes, seasons). */
+@layer base {
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 /* Dark tokens from the approved design (design/Rewatch.dc.html); the light
    theme ("warm paper") swaps the raw variables and every utility follows. */
 :root {
