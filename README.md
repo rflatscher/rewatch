@@ -2,6 +2,7 @@
 
 > **This is a fork of [gulian/rewatch](https://github.com/gulian/rewatch).** It adds:
 > - IMDb and Rotten Tomatoes scores (optional, with a free [OMDb](https://www.omdbapi.com) key)
+> - TMDB user scores
 > - Cast pages with biography and best-known titles
 > - Where to stream, per account country (data by JustWatch)
 >

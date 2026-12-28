@@ -158,6 +158,22 @@ export default async function catalogRoutes(app: FastifyInstance) {
     })
   }
 
+  // TMDB's user score. A request of its own, so that it does not wait for or
+  // fail with the OMDb scores.
+  const tmdbScoreCache = new TtlCache<{ score: { url: string; percent: number } | null }>()
+  for (const kind of ['shows', 'movies'] as const) {
+    app.get(`/api/${kind}/:id/tmdb-score`, { preHandler: app.requireAuth }, async (request, reply) => {
+      const params = idParam.safeParse(request.params)
+      if (!params.success) return reply.code(400).send({ error: 'invalid_id' })
+      const key = `${kind}:${params.data.id}`
+      const hit = tmdbScoreCache.get(key)
+      if (hit) return hit
+      const answer = { score: await tmdb.getScore(kind, params.data.id) }
+      tmdbScoreCache.set(key, answer)
+      return answer
+    })
+  }
+
   const regionsCache = new TtlCache<string[]>()
   app.get('/api/watch-regions', { preHandler: app.requireAuth }, async () => {
     let regions = regionsCache.get('all')

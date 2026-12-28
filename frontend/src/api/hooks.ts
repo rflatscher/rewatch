@@ -17,6 +17,7 @@ import type {
   ShowDetail,
   ShowUser,
   Stats,
+  TmdbScore,
   User,
   WatchedLibrary,
   WatchProviders,
@@ -93,6 +94,13 @@ export const useImdb = (kind: 'shows' | 'movies', id: number) =>
   useQuery({
     queryKey: ['imdb', kind, id],
     queryFn: () => api.get<ImdbInfo>(`/api/${kind}/${id}/imdb`),
+    staleTime: EXTRAS_STALE_MS,
+  })
+
+export const useTmdbScore = (kind: 'shows' | 'movies', id: number) =>
+  useQuery({
+    queryKey: ['tmdb-score', kind, id],
+    queryFn: () => api.get<TmdbScore>(`/api/${kind}/${id}/tmdb-score`),
     staleTime: EXTRAS_STALE_MS,
   })
 

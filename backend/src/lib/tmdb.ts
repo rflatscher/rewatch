@@ -96,6 +96,14 @@ export const getSeason = (showTmdbId: number, seasonNumber: number, language?: s
 
 export const getMovie = (tmdbId: number, language?: string) => tmdb<TmdbMovie>(`/movie/${tmdbId}`, {}, language)
 
+/** TMDB users' average as the percentage TMDB itself shows. Null when unrated. */
+export async function getScore(kind: 'shows' | 'movies', tmdbId: number): Promise<{ url: string; percent: number } | null> {
+  const path = `/${kind === 'shows' ? 'tv' : 'movie'}/${tmdbId}`
+  const { vote_average, vote_count } = await tmdb<{ vote_average?: number; vote_count?: number }>(path)
+  if (!vote_average || !vote_count) return null
+  return { url: `https://www.themoviedb.org${path}`, percent: Math.round(vote_average * 10) }
+}
+
 export type TmdbCastMember = {
   id: number
   name: string

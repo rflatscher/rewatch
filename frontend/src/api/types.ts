@@ -113,6 +113,8 @@ export type WatchProviders = {
   }[]
 }
 
+export type TmdbScore = { score: { url: string; percent: number } | null }
+
 export type ImdbInfo = {
   imdbId: string | null
   title: string | null
