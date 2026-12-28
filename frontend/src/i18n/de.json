@@ -137,11 +137,9 @@
     "flatrate": "Im Abo",
     "free": "Kostenlos",
     "ads": "Kostenlos mit Werbung",
-    "rent": "Leihen",
-    "buy": "Kaufen",
+    "paid": "Leihen oder kaufen",
     "none": "Derzeit keine Angebote ({{country}}).",
-    "chooseCountry": "Wähle dein Land, um zu sehen, wo der Titel läuft",
-    "source": "Daten von JustWatch"
+    "chooseCountry": "Wähle dein Land, um zu sehen, wo der Titel läuft"
   },
   "stats": {
     "title": "Statistiken",
@@ -405,7 +403,7 @@
     "tmdbKeyHint": "v3-Schlüssel oder v4-Token. themoviedb.org/settings/api",
     "tmdbLanguage": "Cache-Sprache",
     "omdbKey": "omdb API-Schlüssel",
-    "omdbKeyHint": "optional, für IMDb-Bewertungen. omdbapi.com",
+    "omdbKeyHint": "optional, für IMDb- und Rotten-Tomatoes-Wertungen. omdbapi.com",
     "appUrl": "öffentliche URL",
     "registration": "Registrierungen offen",
     "smtpHost": "smtp-host",

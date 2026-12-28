@@ -3,7 +3,7 @@ import { z } from 'zod'
 import * as tmdb from '../lib/tmdb.js'
 import { getMovieCached, getShowCached, localizeEpisodes, localizeMovies, localizeShows } from '../lib/catalog.js'
 import { LANG_TO_TMDB, toLang } from '../lib/langs.js'
-import { getImdbRating, omdbConfigured, type ImdbRating } from '../lib/omdb.js'
+import { getScores, NO_SCORES, omdbConfigured, type OmdbScores } from '../lib/omdb.js'
 import { TtlCache } from '../lib/ttl-cache.js'
 
 const idParam = z.object({ id: z.coerce.number().int().positive() })
@@ -73,7 +73,7 @@ export default async function catalogRoutes(app: FastifyInstance) {
   // Extras of the detail pages, fetched on demand and only cached in-process.
   const castCache = new TtlCache<unknown>()
   const providersCache = new TtlCache<Record<string, tmdb.TmdbOffers>>()
-  const imdbCache = new TtlCache<{ imdbId: string | null } & ImdbRating>()
+  const imdbCache = new TtlCache<{ imdbId: string | null } & OmdbScores>()
 
   for (const kind of ['shows', 'movies'] as const) {
     // Cast (top billing, with photos).
@@ -130,7 +130,7 @@ export default async function catalogRoutes(app: FastifyInstance) {
       }
     })
 
-    // IMDb link and, when an OMDb key is configured, the rating.
+    // IMDb link and, when an OMDb key is configured, the IMDb and Rotten Tomatoes scores.
     app.get(`/api/${kind}/:id/imdb`, { preHandler: app.requireAuth }, async (request, reply) => {
       const params = idParam.safeParse(request.params)
       if (!params.success) return reply.code(400).send({ error: 'invalid_id' })
@@ -143,16 +143,16 @@ export default async function catalogRoutes(app: FastifyInstance) {
           ? await tmdb.getShowExternalIds(params.data.id)
           : await tmdb.getMovieExternalIds(params.data.id)
       const imdbId = ids.imdb_id || null
-      const unrated = { imdbId, rating: null, votes: null }
+      const unrated = { imdbId, ...NO_SCORES }
       // Neither this nor a failure is cached: a key added or fixed in the admin
       // console has to show its effect right away.
       if (!imdbId || !omdbConfigured()) return unrated
       try {
-        const answer = { imdbId, ...(await getImdbRating(imdbId)) }
+        const answer = { imdbId, ...(await getScores(imdbId)) }
         imdbCache.set(key, answer)
         return answer
       } catch (err) {
-        request.log.warn({ imdbId, reason: (err as Error).message }, 'IMDb rating unavailable')
+        request.log.warn({ imdbId, reason: (err as Error).message }, 'OMDb scores unavailable')
         return unrated
       }
     })

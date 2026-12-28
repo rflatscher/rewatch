@@ -2,6 +2,7 @@
 import type { FastifyInstance } from 'fastify'
 import webpush from 'web-push'
 import { z } from 'zod'
+import { testKey } from '../lib/omdb.js'
 import {
   SETTING_KEYS,
   SECRET_KEYS,
@@ -90,6 +91,14 @@ export default async function settingsRoutes(app: FastifyInstance) {
     else url.searchParams.set('api_key', token)
     const res = await fetch(url, { headers })
     return { ok: res.ok }
+  })
+
+  // Same for the OMDb key.
+  app.post('/api/admin/settings/test-omdb', { preHandler: app.requireAdmin }, async (request, reply) => {
+    const body = z.object({ key: z.string().trim().optional() }).safeParse(request.body ?? {})
+    const key = body.success ? (body.data.key ?? getSetting('OMDB_API_KEY')) : undefined
+    if (!key) return reply.code(400).send({ error: 'no_key' })
+    return { ok: await testKey(key) }
   })
 
   // Sends a real email through the current SMTP settings.

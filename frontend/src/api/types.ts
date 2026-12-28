@@ -113,7 +113,13 @@ export type WatchProviders = {
   }[]
 }
 
-export type ImdbInfo = { imdbId: string | null; rating: number | null; votes: number | null }
+export type ImdbInfo = {
+  imdbId: string | null
+  title: string | null
+  rating: number | null
+  votes: number | null
+  rottenTomatoes: number | null
+}
 
 export type LibraryShow = {
   show: Show

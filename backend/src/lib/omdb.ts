@@ -1,4 +1,4 @@
-// OMDb client, used for one thing: the IMDb rating, which TMDB does not have.
+// OMDb client, used for the scores TMDB does not have: IMDb and Rotten Tomatoes.
 // Optional. Without a key the pages simply link to IMDb without a score.
 // Docs: https://www.omdbapi.com
 import { getSetting } from './settings.js'
@@ -6,9 +6,25 @@ import { getSetting } from './settings.js'
 const BASE = 'https://www.omdbapi.com/'
 const TIMEOUT_MS = 5_000
 
-export type ImdbRating = { rating: number | null; votes: number | null }
+export type OmdbScores = {
+  /** English title, which Rotten Tomatoes is searched by. */
+  title: string | null
+  rating: number | null
+  votes: number | null
+  /** Critics' score in percent. Often missing for shows. */
+  rottenTomatoes: number | null
+}
+
+export const NO_SCORES: OmdbScores = { title: null, rating: null, votes: null, rottenTomatoes: null }
 
 export const omdbConfigured = () => getSetting('OMDB_API_KEY') !== undefined
+
+function lookup(imdbId: string, key: string) {
+  const url = new URL(BASE)
+  url.searchParams.set('i', imdbId)
+  url.searchParams.set('apikey', key)
+  return fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+}
 
 // OMDb writes "N/A" for a missing value and "1,234,567" for vote counts.
 function toNumber(value: string | undefined): number | null {
@@ -18,15 +34,33 @@ function toNumber(value: string | undefined): number | null {
 
 /**
  * Throws when OMDb gave no usable answer (down, bad key, daily quota spent), so
- * the caller can tell that apart from a title that has no rating.
+ * the caller can tell that apart from a title that has no scores.
  */
-export async function getImdbRating(imdbId: string): Promise<ImdbRating> {
-  const url = new URL(BASE)
-  url.searchParams.set('i', imdbId)
-  url.searchParams.set('apikey', getSetting('OMDB_API_KEY') ?? '')
-  const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
+export async function getScores(imdbId: string): Promise<OmdbScores> {
+  const res = await lookup(imdbId, getSetting('OMDB_API_KEY') ?? '')
   if (!res.ok) throw new Error(`OMDb ${res.status}`)
-  // An unknown title is a 200 with Response "False" and no rating fields.
-  const body = (await res.json()) as { imdbRating?: string; imdbVotes?: string }
-  return { rating: toNumber(body.imdbRating), votes: toNumber(body.imdbVotes) }
+  // An unknown title is a 200 with Response "False" and no score fields.
+  const body = (await res.json()) as {
+    Title?: string
+    imdbRating?: string
+    imdbVotes?: string
+    Ratings?: { Source: string; Value: string }[]
+  }
+  // "87%". Matched rather than run through toNumber(): 0% is a real score.
+  const tomatoes = body.Ratings?.find((r) => r.Source === 'Rotten Tomatoes')?.Value.match(/^(\d+)%$/)
+  return {
+    title: body.Title ?? null,
+    rating: toNumber(body.imdbRating),
+    votes: toNumber(body.imdbVotes),
+    rottenTomatoes: tomatoes ? Number(tomatoes[1]) : null,
+  }
+}
+
+/** Whether OMDb accepts the key. Costs one lookup of its daily quota. */
+export async function testKey(key: string): Promise<boolean> {
+  try {
+    return (await lookup('tt0111161', key)).ok
+  } catch {
+    return false
+  }
 }

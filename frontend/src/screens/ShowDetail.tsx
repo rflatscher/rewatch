@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { useShow, useShowUser, useTracking } from '../api/hooks'
 import type { Episode, FollowState } from '../api/types'
 import CastSection from '../components/CastSection'
-import ImdbBadge from '../components/ImdbBadge'
 import { Poster } from '../components/Poster'
 import ProvidersSection from '../components/ProvidersSection'
+import RatingBadges from '../components/RatingBadges'
 import StateMenu from '../components/StateMenu'
 import { Spinner, Stars } from '../components/ui'
 import { clockTime, frDate, initial, posterColor, tmdbImage } from '../lib/format'
@@ -207,7 +207,7 @@ export default function ShowDetail() {
           <div className="text-muted text-[12.5px] font-semibold">
             {[show.firstAirYear, show.genres.slice(0, 2).join(', '), show.network].filter(Boolean).join(' · ')}
           </div>
-          <ImdbBadge kind="shows" tmdbId={showId} />
+          <RatingBadges kind="shows" tmdbId={showId} />
           <Stars
             value={user?.rating ?? null}
             onChange={(v) =>

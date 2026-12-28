@@ -137,11 +137,9 @@
     "flatrate": "Subscription",
     "free": "Free",
     "ads": "Free with ads",
-    "rent": "Rent",
-    "buy": "Buy",
+    "paid": "Rent or buy",
     "none": "No offers in {{country}} right now.",
-    "chooseCountry": "Choose your country to see where this is streaming",
-    "source": "Data by JustWatch"
+    "chooseCountry": "Choose your country to see where this is streaming"
   },
   "stats": {
     "title": "Stats",
@@ -405,7 +403,7 @@
     "tmdbKeyHint": "v3 key or v4 token — themoviedb.org/settings/api",
     "tmdbLanguage": "cache language",
     "omdbKey": "omdb api key",
-    "omdbKeyHint": "optional, for IMDb ratings. omdbapi.com",
+    "omdbKeyHint": "optional, for IMDb and Rotten Tomatoes scores. omdbapi.com",
     "appUrl": "public url",
     "registration": "signups open",
     "smtpHost": "smtp host",

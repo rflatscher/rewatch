@@ -83,6 +83,21 @@ function TmdbFields({ form }: { form: ReturnType<typeof useSettingsForm> }) {
   const [test, setTest] = useState<string | null>(null)
   const meta = form.get('TMDB_API_TOKEN')
 
+  const [omdbTest, setOmdbTest] = useState<string | null>(null)
+  const omdbMeta = form.get('OMDB_API_KEY')
+
+  const runOmdbTest = async () => {
+    setOmdbTest('…')
+    try {
+      const { ok } = await api.post<{ ok: boolean }>('/api/admin/settings/test-omdb', {
+        key: form.draft.OMDB_API_KEY || undefined,
+      })
+      setOmdbTest(ok ? t('ops.testOk') : t('ops.testFail'))
+    } catch {
+      setOmdbTest(t('ops.testFail'))
+    }
+  }
+
   const runTest = async () => {
     setTest('…')
     try {
@@ -132,17 +147,22 @@ function TmdbFields({ form }: { form: ReturnType<typeof useSettingsForm> }) {
       <div>
         <Label
           text={t('ops.omdbKey')}
-          hint={form.get('OMDB_API_KEY')?.envLocked ? t('ops.envLocked') : form.get('OMDB_API_KEY')?.set ? t('ops.secretSet') : undefined}
+          hint={omdbMeta?.envLocked ? t('ops.envLocked') : omdbMeta?.set ? t('ops.secretSet') : undefined}
         />
-        <input
-          className={field}
-          type="password"
-          autoComplete="off"
-          disabled={form.get('OMDB_API_KEY')?.envLocked}
-          placeholder={form.get('OMDB_API_KEY')?.set ? '••••••••' : t('ops.omdbKeyHint')}
-          value={form.draft.OMDB_API_KEY ?? ''}
-          onChange={(e) => form.edit('OMDB_API_KEY', e.target.value)}
-        />
+        <div className="flex gap-2">
+          <input
+            className={field}
+            type="password"
+            autoComplete="off"
+            disabled={omdbMeta?.envLocked}
+            placeholder={omdbMeta?.set ? '••••••••' : t('ops.omdbKeyHint')}
+            value={form.draft.OMDB_API_KEY ?? ''}
+            onChange={(e) => form.edit('OMDB_API_KEY', e.target.value)}
+          />
+          <button type="button" className={btn} onClick={runOmdbTest}>
+            {omdbTest ?? t('ops.test')}
+          </button>
+        </div>
       </div>
     </div>
   )
