@@ -123,6 +123,26 @@
     "removeFromList": "Aus meiner Liste entfernen",
     "addForLater": "+ Für später"
   },
+  "person": {
+    "notFound": "Diese Person konnte nicht geladen werden.",
+    "born": "Geboren: {{date}}",
+    "died": "Gestorben: {{date}}",
+    "biography": "Biografie",
+    "more": "Weiterlesen",
+    "less": "Weniger anzeigen",
+    "knownFor": "Bekannt aus"
+  },
+  "watch": {
+    "title": "Wo läuft es?",
+    "flatrate": "Im Abo",
+    "free": "Kostenlos",
+    "ads": "Kostenlos mit Werbung",
+    "rent": "Leihen",
+    "buy": "Kaufen",
+    "none": "Derzeit keine Angebote ({{country}}).",
+    "chooseCountry": "Wähle dein Land, um zu sehen, wo der Titel läuft",
+    "source": "Daten von JustWatch"
+  },
   "stats": {
     "title": "Statistiken",
     "totalScreenTime": "Gesamte Bildschirmzeit",
@@ -186,6 +206,8 @@
     "language": "Sprache",
     "timezone": "Zeitzone",
     "timezoneUseDetected": "{{zone}} verwenden",
+    "region": "Streaming-Land",
+    "regionUnset": "Nicht festgelegt",
     "changePassword": "Passwort ändern",
     "notifications": "Benachrichtigungen zu neuen Folgen",
     "notificationsHint": "Ein Push, sobald eine Folge ausgestrahlt wurde",
@@ -382,6 +404,8 @@
     "tmdbKey": "tmdb API-Schlüssel",
     "tmdbKeyHint": "v3-Schlüssel oder v4-Token. themoviedb.org/settings/api",
     "tmdbLanguage": "Cache-Sprache",
+    "omdbKey": "omdb API-Schlüssel",
+    "omdbKeyHint": "optional, für IMDb-Bewertungen. omdbapi.com",
     "appUrl": "öffentliche URL",
     "registration": "Registrierungen offen",
     "smtpHost": "smtp-host",

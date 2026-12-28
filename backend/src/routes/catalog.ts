@@ -3,8 +3,37 @@ import { z } from 'zod'
 import * as tmdb from '../lib/tmdb.js'
 import { getMovieCached, getShowCached, localizeEpisodes, localizeMovies, localizeShows } from '../lib/catalog.js'
 import { LANG_TO_TMDB, toLang } from '../lib/langs.js'
+import { getImdbRating, omdbConfigured, type ImdbRating } from '../lib/omdb.js'
+import { TtlCache } from '../lib/ttl-cache.js'
 
 const idParam = z.object({ id: z.coerce.number().int().positive() })
+
+// TMDB genres "News" and "Talk": guest appearances, which would otherwise crowd
+// out the roles an actor is actually known for.
+const GUEST_GENRES = [10763, 10767]
+const KNOWN_FOR_MAX = 24
+
+/** An actor's best-known titles. Vote count stands in for how known a title is. */
+function knownFor(credits: tmdb.TmdbPerson['combined_credits']['cast']) {
+  const byTitle = new Map<string, (typeof credits)[number]>()
+  for (const c of credits) {
+    if (c.genre_ids?.some((g) => GUEST_GENRES.includes(g))) continue
+    // One credit per character: the same title can come back several times.
+    const key = `${c.media_type}:${c.id}`
+    if (!byTitle.has(key)) byTitle.set(key, c)
+  }
+  return [...byTitle.values()]
+    .sort((a, b) => (b.vote_count ?? 0) - (a.vote_count ?? 0))
+    .slice(0, KNOWN_FOR_MAX)
+    .map((c) => ({
+      tmdbId: c.id,
+      kind: c.media_type === 'tv' ? 'show' : 'movie',
+      title: (c.media_type === 'tv' ? c.name : c.title) ?? '',
+      character: c.character || null,
+      posterPath: c.poster_path,
+      year: (c.first_air_date || c.release_date || '').slice(0, 4) || null,
+    }))
+}
 
 export default async function catalogRoutes(app: FastifyInstance) {
   // Unified show + movie search (TMDB proxy, no caching: results are volatile).
@@ -41,19 +70,19 @@ export default async function catalogRoutes(app: FastifyInstance) {
     return localized
   })
 
-  // Cast (top billing, with photos). Fetched from TMDB on demand with a small
-  // in-process TTL cache: consulted occasionally, not worth persisting.
-  const castCache = new Map<string, { at: number; cast: unknown }>()
-  const CAST_TTL = 24 * 60 * 60 * 1000
-  const CAST_MAX = 500
+  // Extras of the detail pages, fetched on demand and only cached in-process.
+  const castCache = new TtlCache<unknown>()
+  const providersCache = new TtlCache<Record<string, tmdb.TmdbOffers>>()
+  const imdbCache = new TtlCache<{ imdbId: string | null } & ImdbRating>()
 
   for (const kind of ['shows', 'movies'] as const) {
+    // Cast (top billing, with photos).
     app.get(`/api/${kind}/:id/cast`, { preHandler: app.requireAuth }, async (request, reply) => {
       const params = idParam.safeParse(request.params)
       if (!params.success) return reply.code(400).send({ error: 'invalid_id' })
       const key = `${kind}:${params.data.id}`
       const hit = castCache.get(key)
-      if (hit && Date.now() - hit.at < CAST_TTL) return { cast: hit.cast }
+      if (hit) return { cast: hit }
 
       const credits =
         kind === 'shows'
@@ -62,14 +91,117 @@ export default async function catalogRoutes(app: FastifyInstance) {
       const cast = (credits.cast ?? [])
         .slice(0, 12)
         .map((c) => ({
+          id: c.id,
           name: c.name,
           character: c.character ?? c.roles?.[0]?.character ?? null,
           profilePath: c.profile_path,
         }))
 
-      if (castCache.size >= CAST_MAX) castCache.delete(castCache.keys().next().value!)
-      castCache.set(key, { at: Date.now(), cast })
+      castCache.set(key, cast)
       return { cast }
     })
+
+    // Where to stream, in the country set on the account.
+    app.get(`/api/${kind}/:id/providers`, { preHandler: app.requireAuth }, async (request, reply) => {
+      const params = idParam.safeParse(request.params)
+      if (!params.success) return reply.code(400).send({ error: 'invalid_id' })
+      const { region } = request.user!
+      if (!region) return { region: null, link: null, offers: [] }
+
+      // TMDB answers for every country at once, so one entry serves all users.
+      const key = `${kind}:${params.data.id}`
+      let countries = providersCache.get(key)
+      if (!countries) {
+        countries = (await tmdb.getWatchProviders(kind, params.data.id)).results
+        providersCache.set(key, countries)
+      }
+      const local = countries[region]
+      return {
+        region,
+        link: local?.link ?? null,
+        offers: tmdb.OFFER_KINDS.map((type) => ({
+          type,
+          providers: (local?.[type] ?? []).map((p) => ({
+            id: p.provider_id,
+            name: p.provider_name,
+            logoPath: p.logo_path,
+          })),
+        })).filter((o) => o.providers.length > 0),
+      }
+    })
+
+    // IMDb link and, when an OMDb key is configured, the rating.
+    app.get(`/api/${kind}/:id/imdb`, { preHandler: app.requireAuth }, async (request, reply) => {
+      const params = idParam.safeParse(request.params)
+      if (!params.success) return reply.code(400).send({ error: 'invalid_id' })
+      const key = `${kind}:${params.data.id}`
+      const hit = imdbCache.get(key)
+      if (hit) return hit
+
+      const ids =
+        kind === 'shows'
+          ? await tmdb.getShowExternalIds(params.data.id)
+          : await tmdb.getMovieExternalIds(params.data.id)
+      const imdbId = ids.imdb_id || null
+      const unrated = { imdbId, rating: null, votes: null }
+      // Neither this nor a failure is cached: a key added or fixed in the admin
+      // console has to show its effect right away.
+      if (!imdbId || !omdbConfigured()) return unrated
+      try {
+        const answer = { imdbId, ...(await getImdbRating(imdbId)) }
+        imdbCache.set(key, answer)
+        return answer
+      } catch (err) {
+        request.log.warn({ imdbId, reason: (err as Error).message }, 'IMDb rating unavailable')
+        return unrated
+      }
+    })
   }
+
+  const regionsCache = new TtlCache<string[]>()
+  app.get('/api/watch-regions', { preHandler: app.requireAuth }, async () => {
+    let regions = regionsCache.get('all')
+    if (!regions) {
+      regions = (await tmdb.getWatchRegions()).results.map((r) => r.iso_3166_1)
+      regionsCache.set('all', regions)
+    }
+    return regions
+  })
+
+  const personCache = new TtlCache<unknown>()
+  app.get('/api/people/:id', { preHandler: app.requireAuth }, async (request, reply) => {
+    const params = idParam.safeParse(request.params)
+    if (!params.success) return reply.code(400).send({ error: 'invalid_id' })
+    const lang = toLang(request.user!.language)
+    const key = `${lang}:${params.data.id}`
+    const hit = personCache.get(key)
+    if (hit) return hit
+
+    let person: tmdb.TmdbPerson
+    try {
+      person = await tmdb.getPerson(params.data.id, LANG_TO_TMDB[lang])
+    } catch (err) {
+      if (err instanceof tmdb.TmdbError && err.status === 404) return reply.code(404).send({ error: 'not_found' })
+      throw err
+    }
+    // Most biographies only exist in English, and TMDB sends "" for the rest.
+    const biography =
+      person.biography ||
+      (lang === 'en' ? '' : (await tmdb.getPerson(params.data.id, LANG_TO_TMDB.en)).biography) ||
+      null
+
+    const answer = {
+      id: person.id,
+      name: person.name,
+      profilePath: person.profile_path,
+      biography,
+      birthday: person.birthday || null,
+      deathday: person.deathday || null,
+      placeOfBirth: person.place_of_birth || null,
+      imdbId: person.external_ids.imdb_id || null,
+      knownFor: knownFor(person.combined_credits.cast),
+    }
+    personCache.set(key, answer)
+    return answer
+  })
 }

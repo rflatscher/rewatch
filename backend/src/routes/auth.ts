@@ -24,6 +24,9 @@ const timezoneSchema = z
   .max(64)
   .refine((tz) => Intl.supportedValuesOf('timeZone').includes(tz), 'unknown timezone')
 
+// Shape only: a country TMDB has no offers for just yields an empty list.
+const regionSchema = z.string().regex(/^[A-Z]{2}$/)
+
 // Strict limit on bruteforce/mail-spam sensitive routes (per IP).
 const strictRateLimit = {
   rateLimit: { max: 5, timeWindow: '1 minute' },
@@ -36,6 +39,7 @@ type UserRow = {
   emailVerifiedAt: Date | null
   language: string
   timezone: string
+  region: string | null
   isAdmin: boolean
   createdAt: Date
 }
@@ -47,6 +51,7 @@ const publicUser = (u: UserRow) => ({
   emailVerified: u.emailVerifiedAt !== null,
   language: u.language,
   timezone: u.timezone,
+  region: u.region,
   isAdmin: u.isAdmin,
   // The frontend shows the gate when blocked, and the deadline before that.
   blocked: isBlocked(u),
@@ -142,6 +147,17 @@ export default async function authRoutes(app: FastifyInstance) {
     const user = await prisma.user.update({
       where: { id: request.user!.id },
       data: { timezone: body.data.timezone },
+    })
+    return publicUser(user)
+  })
+
+  // Country whose streaming offers are shown on the detail pages.
+  app.patch('/api/auth/region', { preHandler: app.requireAuth }, async (request, reply) => {
+    const body = z.object({ region: regionSchema }).safeParse(request.body)
+    if (!body.success) return reply.code(400).send({ error: 'invalid_input' })
+    const user = await prisma.user.update({
+      where: { id: request.user!.id },
+      data: { region: body.data.region },
     })
     return publicUser(user)
   })

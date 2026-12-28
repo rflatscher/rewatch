@@ -2,7 +2,9 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useMovie, useMovieUser, useTracking } from '../api/hooks'
 import CastSection from '../components/CastSection'
+import ImdbBadge from '../components/ImdbBadge'
 import { Poster } from '../components/Poster'
+import ProvidersSection from '../components/ProvidersSection'
 import StateMenu from '../components/StateMenu'
 import { Spinner, Stars } from '../components/ui'
 import { frDate, initial, posterColor, runtimeLabel, tmdbImage } from '../lib/format'
@@ -75,6 +77,7 @@ export default function MovieDetail() {
               .filter(Boolean)
               .join(' · ')}
           </div>
+          <ImdbBadge kind="movies" tmdbId={movieId} />
           <Stars
             value={user?.rating ?? null}
             onChange={(v) =>
@@ -160,6 +163,8 @@ export default function MovieDetail() {
           </>
         )}
       </div>
+
+      <ProvidersSection kind="movies" tmdbId={movieId} />
 
       <CastSection kind="movies" tmdbId={movieId} />
 

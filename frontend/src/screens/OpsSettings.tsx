@@ -129,6 +129,21 @@ function TmdbFields({ form }: { form: ReturnType<typeof useSettingsForm> }) {
           <option value="fr-FR">fr-FR</option>
         </select>
       </div>
+      <div>
+        <Label
+          text={t('ops.omdbKey')}
+          hint={form.get('OMDB_API_KEY')?.envLocked ? t('ops.envLocked') : form.get('OMDB_API_KEY')?.set ? t('ops.secretSet') : undefined}
+        />
+        <input
+          className={field}
+          type="password"
+          autoComplete="off"
+          disabled={form.get('OMDB_API_KEY')?.envLocked}
+          placeholder={form.get('OMDB_API_KEY')?.set ? '••••••••' : t('ops.omdbKeyHint')}
+          value={form.draft.OMDB_API_KEY ?? ''}
+          onChange={(e) => form.edit('OMDB_API_KEY', e.target.value)}
+        />
+      </div>
     </div>
   )
 }
@@ -373,7 +388,7 @@ export function Setup() {
 
   const steps: { title: string; text: string; body?: React.ReactNode; canSkip: boolean; keys: string[] }[] = [
     { title: t('ops.wizWelcomeTitle'), text: t('ops.wizWelcomeText'), canSkip: false, keys: [] },
-    { title: t('ops.groupMetadata'), text: t('ops.wizStepTmdb'), body: <TmdbFields form={form} />, canSkip: false, keys: ['TMDB_API_TOKEN', 'TMDB_LANGUAGE'] },
+    { title: t('ops.groupMetadata'), text: t('ops.wizStepTmdb'), body: <TmdbFields form={form} />, canSkip: false, keys: ['TMDB_API_TOKEN', 'TMDB_LANGUAGE', 'OMDB_API_KEY'] },
     { title: t('ops.groupInstance'), text: t('ops.wizStepInstance'), body: <InstanceFields form={form} />, canSkip: false, keys: ['APP_URL', 'REGISTRATION_ENABLED'] },
     { title: t('ops.groupEmail'), text: t('ops.wizStepEmail'), body: <EmailFields form={form} />, canSkip: true, keys: ['SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM'] },
     { title: t('ops.groupPush'), text: t('ops.wizStepPush'), body: <PushFields form={form} />, canSkip: true, keys: ['VAPID_SUBJECT'] },

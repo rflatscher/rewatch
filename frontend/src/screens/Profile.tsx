@@ -3,10 +3,11 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { Trans, useTranslation } from 'react-i18next'
 import { api, ApiError } from '../api/client'
-import { useLegalInfo, useLibrary, useMe, usePending, useStats } from '../api/hooks'
+import { useLegalInfo, useLibrary, useMe, usePending, useStats, useWatchRegions } from '../api/hooks'
 import { ScreenTitle, Spinner } from '../components/ui'
 import { getCurrentSubscription, pushSupported, subscribeToPush, unsubscribeFromPush } from '../lib/push'
 import { isStandalone } from '../lib/install'
+import { countryName } from '../lib/format'
 import { getThemePref, setThemePref, type ThemePref } from '../lib/theme'
 import { INTL_LOCALE, LANGS, toLang, type Lang } from '../i18n'
 
@@ -209,6 +210,53 @@ function TimezoneRow() {
           {t('profile.timezoneUseDetected', { zone: detected })}
         </button>
       )}
+    </div>
+  )
+}
+
+// Country whose streaming offers the show and movie pages list.
+function RegionRow() {
+  const { t } = useTranslation()
+  const qc = useQueryClient()
+  const { data: me } = useMe()
+  const { data: regions = [] } = useWatchRegions()
+  const [busy, setBusy] = useState(false)
+
+  const current = me?.region ?? ''
+  const options = (current && !regions.includes(current) ? [current, ...regions] : regions)
+    .map((code) => ({ code, name: countryName(code) }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+
+  const change = async (region: string) => {
+    setBusy(true)
+    try {
+      await api.patch('/api/auth/region', { region })
+      await qc.invalidateQueries({ queryKey: ['me'] })
+      await qc.invalidateQueries({ queryKey: ['providers'] })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="flex w-full items-center justify-between gap-3 border-t border-white/5 px-4 py-3.5">
+      <span className="flex-none text-sm font-semibold">{t('profile.region')}</span>
+      <select
+        value={current}
+        disabled={busy}
+        aria-label={t('profile.region')}
+        onChange={(e) => change(e.target.value)}
+        className="bg-track text-muted min-w-0 flex-1 truncate rounded-[10px] px-2.5 py-1.5 text-right text-xs font-bold disabled:opacity-50"
+      >
+        <option value="" disabled>
+          {t('profile.regionUnset')}
+        </option>
+        {options.map((o) => (
+          <option key={o.code} value={o.code}>
+            {o.name}
+          </option>
+        ))}
+      </select>
     </div>
   )
 }
@@ -593,6 +641,7 @@ export default function Profile() {
           )}
           <LanguageRow />
           <TimezoneRow />
+          <RegionRow />
           <ThemeRow />
           <button
             type="button"

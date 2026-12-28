@@ -19,6 +19,9 @@ model User {
   // "today's releases" push). Not used to decide whether an episode aired —
   // that is an absolute-time question, see Episode.airsAt.
   timezone        String    @default("UTC")
+  // ISO 3166-1 alpha-2 country whose streaming offers are shown. Null until the
+  // user picks one: neither the language nor the timezone says it reliably.
+  region          String?
   // Set manually in SQL only — no promotion UI, on purpose.
   isAdmin         Boolean   @default(false) @map("is_admin")
   // "Verify your email" reminder sent one day before lockout (keeps the daily job from sending duplicates).

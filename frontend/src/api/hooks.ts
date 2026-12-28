@@ -6,17 +6,20 @@ import type {
   AdminUsersPage,
   AdminUsersQuery,
   CalendarEpisode,
+  ImdbInfo,
   ImportJob,
   LibraryShow,
   Movie,
   MovieUser,
   PendingMovie,
+  Person,
   SearchResult,
   ShowDetail,
   ShowUser,
   Stats,
   User,
   WatchedLibrary,
+  WatchProviders,
   Watchlist,
  Highlights, } from './types'
 
@@ -60,6 +63,38 @@ export const useMovie = (id: number) =>
 
 export const useMovieUser = (id: number) =>
   useQuery({ queryKey: ['movie-user', id], queryFn: () => api.get<MovieUser>(`/api/movies/${id}/user`) })
+
+// Slow-moving extras the server already caches for a day.
+const EXTRAS_STALE_MS = 60 * 60 * 1000
+
+export const usePerson = (id: number) =>
+  useQuery({
+    queryKey: ['person', id],
+    queryFn: () => api.get<Person>(`/api/people/${id}`),
+    staleTime: EXTRAS_STALE_MS,
+    retry: (count, err) => !(err instanceof ApiError && err.status === 404) && count < 2,
+  })
+
+export const useProviders = (kind: 'shows' | 'movies', id: number) =>
+  useQuery({
+    queryKey: ['providers', kind, id],
+    queryFn: () => api.get<WatchProviders>(`/api/${kind}/${id}/providers`),
+    staleTime: EXTRAS_STALE_MS,
+  })
+
+export const useWatchRegions = () =>
+  useQuery({
+    queryKey: ['watch-regions'],
+    queryFn: () => api.get<string[]>('/api/watch-regions'),
+    staleTime: Infinity,
+  })
+
+export const useImdb = (kind: 'shows' | 'movies', id: number) =>
+  useQuery({
+    queryKey: ['imdb', kind, id],
+    queryFn: () => api.get<ImdbInfo>(`/api/${kind}/${id}/imdb`),
+    staleTime: EXTRAS_STALE_MS,
+  })
 
 export const useHighlights = () =>
   useQuery({ queryKey: ['highlights'], queryFn: () => api.get<Highlights>('/api/library/highlights') })

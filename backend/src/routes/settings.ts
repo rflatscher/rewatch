@@ -15,6 +15,7 @@ import {
 const valueSchemas: Record<SettingKey, z.ZodType<string>> = {
   TMDB_API_TOKEN: z.string().min(10).max(300),
   TMDB_LANGUAGE: z.enum(['en-US', 'fr-FR']),
+  OMDB_API_KEY: z.string().trim().min(4).max(100),
   APP_URL: z.url().transform((u) => u.replace(/\/$/, '')),
   SMTP_HOST: z.string().max(253),
   SMTP_PORT: z.string().regex(/^\d{1,5}$/),

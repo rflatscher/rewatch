@@ -123,6 +123,26 @@
     "removeFromList": "Retirer de ma liste",
     "addForLater": "+ Pour plus tard"
   },
+  "person": {
+    "notFound": "Impossible de charger cette personne.",
+    "born": "Naissance : {{date}}",
+    "died": "Décès : {{date}}",
+    "biography": "Biographie",
+    "more": "Lire la suite",
+    "less": "Réduire",
+    "knownFor": "Connu pour"
+  },
+  "watch": {
+    "title": "Où regarder",
+    "flatrate": "Abonnement",
+    "free": "Gratuit",
+    "ads": "Gratuit avec pub",
+    "rent": "Location",
+    "buy": "Achat",
+    "none": "Aucune offre actuellement ({{country}}).",
+    "chooseCountry": "Choisissez votre pays pour voir où regarder ce titre",
+    "source": "Données fournies par JustWatch"
+  },
   "stats": {
     "title": "Stats",
     "totalScreenTime": "Temps total devant l'écran",
@@ -186,6 +206,8 @@
     "language": "Langue",
     "timezone": "Fuseau horaire",
     "timezoneUseDetected": "Utiliser {{zone}}",
+    "region": "Pays de streaming",
+    "regionUnset": "Non défini",
     "changePassword": "Changer le mot de passe",
     "notifications": "Notifications de sortie",
     "notificationsHint": "Un push dès qu'un épisode est sorti",
@@ -382,6 +404,8 @@
     "tmdbKey": "clé api tmdb",
     "tmdbKeyHint": "clé v3 ou jeton v4 — themoviedb.org/settings/api",
     "tmdbLanguage": "langue du cache",
+    "omdbKey": "clé api omdb",
+    "omdbKeyHint": "facultatif, pour les notes IMDb. omdbapi.com",
     "appUrl": "url publique",
     "registration": "inscriptions ouvertes",
     "smtpHost": "hôte smtp",

@@ -10,6 +10,7 @@ export type AuthUser = {
   emailVerifiedAt: Date | null
   language: string
   timezone: string
+  region: string | null
   isAdmin: boolean
   createdAt: Date
 }

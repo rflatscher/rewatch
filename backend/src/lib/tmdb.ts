@@ -97,6 +97,7 @@ export const getSeason = (showTmdbId: number, seasonNumber: number, language?: s
 export const getMovie = (tmdbId: number, language?: string) => tmdb<TmdbMovie>(`/movie/${tmdbId}`, {}, language)
 
 export type TmdbCastMember = {
+  id: number
   name: string
   profile_path: string | null
   character?: string
@@ -109,6 +110,47 @@ export const getShowCredits = (tmdbId: number, language?: string) =>
   tmdb<{ cast: TmdbCastMember[] }>(`/tv/${tmdbId}/aggregate_credits`, {}, language)
 export const getMovieCredits = (tmdbId: number, language?: string) =>
   tmdb<{ cast: TmdbCastMember[] }>(`/movie/${tmdbId}/credits`, {}, language)
+
+export type TmdbPerson = {
+  id: number
+  name: string
+  profile_path: string | null
+  biography: string
+  birthday: string | null
+  deathday: string | null
+  place_of_birth: string | null
+  external_ids: { imdb_id: string | null }
+  combined_credits: {
+    cast: {
+      id: number
+      media_type: 'tv' | 'movie'
+      title?: string
+      name?: string
+      character?: string
+      poster_path: string | null
+      release_date?: string
+      first_air_date?: string
+      genre_ids?: number[]
+      vote_count?: number
+    }[]
+  }
+}
+
+export const getPerson = (id: number, language?: string) =>
+  tmdb<TmdbPerson>(`/person/${id}`, { append_to_response: 'combined_credits,external_ids' }, language)
+
+export type TmdbProvider = { provider_id: number; provider_name: string; logo_path: string | null }
+
+export const OFFER_KINDS = ['flatrate', 'free', 'ads', 'rent', 'buy'] as const
+export type TmdbOffers = { link?: string } & Partial<Record<(typeof OFFER_KINDS)[number], TmdbProvider[]>>
+
+// Streaming offers, keyed by country. The data is JustWatch's, and TMDB's terms
+// require crediting them wherever it is shown.
+export const getWatchProviders = (kind: 'shows' | 'movies', tmdbId: number) =>
+  tmdb<{ results: Record<string, TmdbOffers> }>(`/${kind === 'shows' ? 'tv' : 'movie'}/${tmdbId}/watch/providers`)
+
+/** Countries JustWatch covers. */
+export const getWatchRegions = () => tmdb<{ results: { iso_3166_1: string }[] }>('/watch/providers/regions')
 
 export const searchMulti = (query: string, language?: string) =>
   tmdb<{ results: TmdbSearchResult[] }>('/search/multi', { query, include_adult: 'false' }, language)
@@ -128,6 +170,9 @@ export const searchTv = (query: string) =>
  */
 export const getShowExternalIds = (tmdbId: number) =>
   tmdb<{ imdb_id: string | null; tvdb_id: number | null }>(`/tv/${tmdbId}/external_ids`)
+
+export const getMovieExternalIds = (tmdbId: number) =>
+  tmdb<{ imdb_id: string | null }>(`/movie/${tmdbId}/external_ids`)
 
 /** Resolves a TheTVDB ID (TV Time export) to its TMDB entry. Null if unknown. */
 export async function findShowByTvdbId(tvdbId: number): Promise<{ id: number; name: string } | null> {

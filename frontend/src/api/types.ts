@@ -7,6 +7,8 @@ export type User = {
   // ships. Narrow it with toLang() before using it.
   language: string
   timezone: string
+  /** Country for streaming offers, null until chosen. */
+  region: string | null
   isAdmin: boolean
   blocked: boolean
   verifyDeadline: string | null
@@ -89,6 +91,29 @@ export type SearchResult = {
   posterPath: string | null
   year: string | null
 }
+
+export type Person = {
+  id: number
+  name: string
+  profilePath: string | null
+  biography: string | null
+  birthday: string | null
+  deathday: string | null
+  placeOfBirth: string | null
+  imdbId: string | null
+  knownFor: (SearchResult & { character: string | null })[]
+}
+
+export type WatchProviders = {
+  region: string | null
+  link: string | null
+  offers: {
+    type: 'flatrate' | 'free' | 'ads' | 'rent' | 'buy'
+    providers: { id: number; name: string; logoPath: string | null }[]
+  }[]
+}
+
+export type ImdbInfo = { imdbId: string | null; rating: number | null; votes: number | null }
 
 export type LibraryShow = {
   show: Show

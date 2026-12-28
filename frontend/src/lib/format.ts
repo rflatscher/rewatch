@@ -5,7 +5,7 @@ const locale = () => INTL_LOCALE[toLang(i18n.language)]
 export const epCode = (season: number, number: number) =>
   `S${String(season).padStart(2, '0')}E${String(number).padStart(2, '0')}`
 
-export const tmdbImage = (path: string | null, size: 'w185' | 'w342' | 'w780' = 'w342') =>
+export const tmdbImage = (path: string | null, size: 'w92' | 'w185' | 'w342' | 'w780' = 'w342') =>
   path ? `https://image.tmdb.org/t/p/${size}${path}` : null
 
 /** Design-style initial: leading article ignored ("The Office" → O). */
@@ -14,6 +14,10 @@ export const initial = (title: string) =>
     .replace(/^(The|Le|La|Les|L')\s*/i, '')
     .charAt(0)
     .toUpperCase()
+
+/** "Austria" for AT, in the UI language. */
+export const countryName = (code: string) =>
+  new Intl.DisplayNames([locale()], { type: 'region', fallback: 'code' }).of(code) ?? code
 
 /** Poster fallback color, stable per title (muted palette from the design). */
 const POSTER_COLORS = [

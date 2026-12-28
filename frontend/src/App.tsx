@@ -14,6 +14,7 @@ import { Reset, Verify } from './screens/TokenPages'
 import VerifyGate from './screens/VerifyGate'
 import CalendarFeed from './screens/CalendarFeed'
 import MovieDetail from './screens/MovieDetail'
+import PersonDetail from './screens/PersonDetail'
 import Profile from './screens/Profile'
 import Resolve from './screens/Resolve'
 import Search from './screens/Search'
@@ -80,6 +81,7 @@ export default function App() {
         <Route path="/search" element={<Search />} />
         <Route path="/show/:id" element={<ShowDetail />} />
         <Route path="/movie/:id" element={<MovieDetail />} />
+        <Route path="/person/:id" element={<PersonDetail />} />
         <Route path="/stats" element={<Stats />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/import/tvtime" element={<TvTimeHelp />} />

@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useLayoutEffect } from 'react'
+import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { api } from '../api/client'
 import { useTranslation } from 'react-i18next'
@@ -70,6 +70,13 @@ export default function Layout() {
   const lens = useLensSupport()
   const location = useLocation()
   useTraktPullOnOpen()
+
+  // A page opened from far down another one (cast, known-for titles) starts at
+  // its top. Going back is left to the browser, which restores the position.
+  const navigationType = useNavigationType()
+  useLayoutEffect(() => {
+    if (navigationType === 'PUSH') window.scrollTo(0, 0)
+  }, [location.pathname, navigationType])
 
   // Tapping the tab of the section already on screen scrolls it back to top.
   const onTabClick = (to: string) => {

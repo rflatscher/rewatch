@@ -6,6 +6,7 @@ import { prisma } from './prisma.js'
 export const SETTING_KEYS = [
   'TMDB_API_TOKEN',
   'TMDB_LANGUAGE',
+  'OMDB_API_KEY',
   'APP_URL',
   'SMTP_HOST',
   'SMTP_PORT',
@@ -25,7 +26,7 @@ export const SETTING_KEYS = [
 export type SettingKey = (typeof SETTING_KEYS)[number]
 
 // Never returned to the client, even to admins — only a "set" flag is.
-export const SECRET_KEYS: readonly SettingKey[] = ['TMDB_API_TOKEN', 'SMTP_PASS', 'VAPID_PRIVATE_KEY', 'TRAKT_CLIENT_SECRET']
+export const SECRET_KEYS: readonly SettingKey[] = ['TMDB_API_TOKEN', 'OMDB_API_KEY', 'SMTP_PASS', 'VAPID_PRIVATE_KEY', 'TRAKT_CLIENT_SECRET']
 
 const cache = new Map<string, string>()
 const listeners: Array<() => void> = []
