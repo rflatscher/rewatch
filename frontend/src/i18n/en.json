@@ -106,6 +106,8 @@
     "season": "Season {{n}}",
     "markSeasonWatched": "Mark season as watched",
     "episodeFallback": "Episode {{n}}",
+    "episodeNoPlot": "No plot available yet.",
+    "episodeError": "The details could not be loaded.",
     "upcoming": "Upcoming",
     "markSeasonUnwatched": "Mark season as unwatched",
     "cast": "Cast",

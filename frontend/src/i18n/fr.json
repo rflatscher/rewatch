@@ -106,6 +106,8 @@
     "season": "Saison {{n}}",
     "markSeasonWatched": "Marquer la saison vue",
     "episodeFallback": "Épisode {{n}}",
+    "episodeNoPlot": "Pas encore de résumé.",
+    "episodeError": "Impossible de charger les détails.",
     "upcoming": "À venir",
     "markSeasonUnwatched": "Marquer la saison comme non vue",
     "cast": "Acteurs",

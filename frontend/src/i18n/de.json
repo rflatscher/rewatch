@@ -106,6 +106,8 @@
     "season": "Staffel {{n}}",
     "markSeasonWatched": "Staffel als gesehen markieren",
     "episodeFallback": "Folge {{n}}",
+    "episodeNoPlot": "Noch keine Beschreibung vorhanden.",
+    "episodeError": "Die Details konnten nicht geladen werden.",
     "upcoming": "Demnächst",
     "markSeasonUnwatched": "Staffel als ungesehen markieren",
     "cast": "Besetzung",

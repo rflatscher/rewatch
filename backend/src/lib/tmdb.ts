@@ -94,6 +94,13 @@ export const getShow = (tmdbId: number, language?: string) => tmdb<TmdbShow>(`/t
 export const getSeason = (showTmdbId: number, seasonNumber: number, language?: string) =>
   tmdb<TmdbSeason>(`/tv/${showTmdbId}/season/${seasonNumber}`, {}, language)
 
+export const getEpisode = (showTmdbId: number, season: number, number: number, language?: string) =>
+  tmdb<{ overview?: string; still_path: string | null; runtime: number | null }>(
+    `/tv/${showTmdbId}/season/${season}/episode/${number}`,
+    {},
+    language,
+  )
+
 export const getMovie = (tmdbId: number, language?: string) => tmdb<TmdbMovie>(`/movie/${tmdbId}`, {}, language)
 
 /** TMDB users' average as the percentage TMDB itself shows. Null when unrated. */

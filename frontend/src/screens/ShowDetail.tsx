@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useShow, useShowUser, useTracking } from '../api/hooks'
 import type { Episode, FollowState } from '../api/types'
 import CastSection from '../components/CastSection'
+import EpisodePanel from '../components/EpisodePanel'
 import { Poster } from '../components/Poster'
 import ProvidersSection from '../components/ProvidersSection'
 import RatingBadges from '../components/RatingBadges'
@@ -25,11 +26,15 @@ function SeasonBlock({
   episodes,
   watched,
   showId,
+  openEpisode,
+  onOpenEpisode,
 }: {
   season: number
   episodes: Episode[]
   watched: Set<number>
   showId: number
+  openEpisode: number | null
+  onOpenEpisode: (id: number | null) => void
 }) {
   const { t } = useTranslation()
   const aired = episodes.filter((e) => hasAired(e))
@@ -70,44 +75,47 @@ function SeasonBlock({
             // happened. With no known instant, the bare date stands alone.
             const at = knownAirInstant(e)
             return (
-              <div
-                key={e.id}
-                className={`flex items-center gap-3 border-b border-white/[.045] px-4 py-2.75 last:border-b-0 ${
-                  future ? 'opacity-45' : ''
-                }`}
-              >
-                <span className="text-dim w-7.5 flex-none text-xs font-extrabold">E{String(e.number).padStart(2, '0')}</span>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13.5px] leading-tight font-semibold">
-                    {e.name ?? t('show.episodeFallback', { n: e.number })}
-                  </div>
-                  {e.airDate && (
-                    <div className="text-dim mt-0.5 text-[11px] font-semibold">
-                      {at ? `${frDate(at)} · ${clockTime(at)}` : frDate(e.airDate)}
-                    </div>
-                  )}
-                </div>
-                {future ? (
-                  <div className="text-dim border-border flex-none rounded-[7px] border-[1.5px] px-2 py-1 text-[10px] font-extrabold tracking-wider uppercase">
-                    {t('show.upcoming')}
-                  </div>
-                ) : (
+              <div key={e.id} className="border-b border-white/[.045] last:border-b-0">
+                <div className={`flex items-center gap-3 px-4 py-2.75 ${future ? 'opacity-45' : ''}`}>
+                  <span className="text-dim w-7.5 flex-none text-xs font-extrabold">E{String(e.number).padStart(2, '0')}</span>
                   <button
                     type="button"
-                    onClick={() => {
-                      buzz()
-                      tracking.mutate({
-                        method: seen ? 'delete' : 'post',
-                        path: `/api/episodes/${e.id}/watch`,
-                      })
-                    }}
-                    className={`flex h-7.5 w-7.5 flex-none items-center justify-center rounded-full border-[1.5px] text-sm font-extrabold transition-colors ${
-                      seen ? 'bg-accent border-accent text-ink' : 'border-border2 text-fade'
-                    }`}
+                    aria-expanded={openEpisode === e.id}
+                    onClick={() => onOpenEpisode(openEpisode === e.id ? null : e.id)}
+                    className="min-w-0 flex-1 text-left"
                   >
-                    {seen ? '✓' : ''}
+                    <div className="truncate text-[13.5px] leading-tight font-semibold">
+                      {e.name ?? t('show.episodeFallback', { n: e.number })}
+                    </div>
+                    {e.airDate && (
+                      <div className="text-dim mt-0.5 text-[11px] font-semibold">
+                        {at ? `${frDate(at)} · ${clockTime(at)}` : frDate(e.airDate)}
+                      </div>
+                    )}
                   </button>
-                )}
+                  {future ? (
+                    <div className="text-dim border-border flex-none rounded-[7px] border-[1.5px] px-2 py-1 text-[10px] font-extrabold tracking-wider uppercase">
+                      {t('show.upcoming')}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        buzz()
+                        tracking.mutate({
+                          method: seen ? 'delete' : 'post',
+                          path: `/api/episodes/${e.id}/watch`,
+                        })
+                      }}
+                      className={`flex h-7.5 w-7.5 flex-none items-center justify-center rounded-full border-[1.5px] text-sm font-extrabold transition-colors ${
+                        seen ? 'bg-accent border-accent text-ink' : 'border-border2 text-fade'
+                      }`}
+                    >
+                      {seen ? '✓' : ''}
+                    </button>
+                  )}
+                </div>
+                {openEpisode === e.id && <EpisodePanel id={e.id} />}
               </div>
             )
           })}
@@ -144,6 +152,7 @@ export default function ShowDetail() {
   const { data: show, isLoading } = useShow(showId)
   const { data: user } = useShowUser(showId)
   const tracking = useTracking()
+  const [openEpisode, setOpenEpisode] = useState<number | null>(null)
 
   const watched = useMemo(() => new Set(user?.watchedEpisodeIds ?? []), [user])
   const seasons = useMemo(() => {
@@ -310,7 +319,7 @@ export default function ShowDetail() {
       {/* Seasons */}
       <div className="flex flex-col gap-2.5 px-4 pt-5">
         {seasons.map(([season, eps]) => (
-          <SeasonBlock key={season} season={season} episodes={eps} watched={watched} showId={showId} />
+          <SeasonBlock key={season} season={season} episodes={eps} watched={watched} showId={showId} openEpisode={openEpisode} onOpenEpisode={setOpenEpisode} />
         ))}
       </div>
 

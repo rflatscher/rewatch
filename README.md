@@ -4,6 +4,7 @@
 > - IMDb and Rotten Tomatoes scores (optional, with a free [OMDb](https://www.omdbapi.com) key)
 > - TMDB user scores
 > - Cast pages with biography and best-known titles
+> - Episode details: tap an episode for its plot and picture
 > - Similar titles on show and movie pages
 > - Where to stream, per account country (data by JustWatch)
 >

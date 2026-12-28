@@ -6,6 +6,7 @@ import type {
   AdminUsersPage,
   AdminUsersQuery,
   CalendarEpisode,
+  EpisodeDetails,
   ImdbInfo,
   ImportJob,
   LibraryShow,
@@ -111,6 +112,13 @@ export const useSimilar = (kind: 'shows' | 'movies', id: number) =>
     staleTime: EXTRAS_STALE_MS,
   })
 
+export const useEpisode = (id: number) =>
+  useQuery({
+    queryKey: ['episode', id],
+    queryFn: () => api.get<EpisodeDetails>(`/api/episodes/${id}`),
+    staleTime: EXTRAS_STALE_MS,
+  })
+
 export const useHighlights = () =>
   useQuery({ queryKey: ['highlights'], queryFn: () => api.get<Highlights>('/api/library/highlights') })
 
@@ -174,7 +182,7 @@ export function useTracking() {
   const invalidate = () =>
     qc.invalidateQueries({
       predicate: (q) =>
-        ['watchlist', 'watched', 'calendar', 'library', 'stats', 'show-user', 'movie-user', 'pending', 'highlights'].includes(
+        ['watchlist', 'watched', 'calendar', 'library', 'stats', 'show-user', 'movie-user', 'pending', 'highlights', 'episode'].includes(
           q.queryKey[0] as string,
         ),
     })

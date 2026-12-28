@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
+import { prisma } from '../lib/prisma.js'
 import * as tmdb from '../lib/tmdb.js'
 import { getMovieCached, getShowCached, localizeEpisodes, localizeMovies, localizeShows } from '../lib/catalog.js'
 import { LANG_TO_TMDB, toLang } from '../lib/langs.js'
@@ -196,6 +197,36 @@ export default async function catalogRoutes(app: FastifyInstance) {
       return similar
     })
   }
+
+  // Plot and picture of one episode, only fetched when somebody opens it, plus
+  // when this user watched it.
+  const episodeCache = new TtlCache<{ overview: string | null; stillPath: string | null }>()
+  app.get('/api/episodes/:id', { preHandler: app.requireAuth }, async (request, reply) => {
+    const params = idParam.safeParse(request.params)
+    if (!params.success) return reply.code(400).send({ error: 'invalid_id' })
+    const episode = await prisma.episode.findUnique({ where: { id: params.data.id } })
+    if (!episode) return reply.code(404).send({ error: 'not_found' })
+
+    const lang = toLang(request.user!.language)
+    const key = `${lang}:${episode.id}`
+    let details = episodeCache.get(key)
+    if (!details) {
+      const fetchIn = (l: typeof lang) =>
+        tmdb.getEpisode(episode.showTmdbId, episode.season, episode.number, LANG_TO_TMDB[l])
+      const localized = await fetchIn(lang)
+      // "" means untranslated: better the English plot than none.
+      const overview = localized.overview || (lang === 'en' ? '' : (await fetchIn('en')).overview) || null
+      details = { overview, stillPath: localized.still_path }
+      episodeCache.set(key, details)
+    }
+
+    const events = await prisma.watchEvent.findMany({
+      where: { userId: request.user!.id, episodeId: episode.id },
+      orderBy: { watchedAt: 'asc' },
+      select: { watchedAt: true },
+    })
+    return { ...details, runtime: episode.runtime, watchedAts: events.map((e) => e.watchedAt) }
+  })
 
   const regionsCache = new TtlCache<string[]>()
   app.get('/api/watch-regions', { preHandler: app.requireAuth }, async () => {

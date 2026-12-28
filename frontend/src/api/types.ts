@@ -123,6 +123,13 @@ export type ImdbInfo = {
   rottenTomatoes: number | null
 }
 
+export type EpisodeDetails = {
+  overview: string | null
+  stillPath: string | null
+  runtime: number | null
+  watchedAts: string[]
+}
+
 export type LibraryShow = {
   show: Show
   state: FollowState
