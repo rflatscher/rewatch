@@ -174,7 +174,7 @@ export default function MovieDetail() {
         </div>
       )}
 
-      <ProvidersSection kind="movies" tmdbId={movieId} />
+      <ProvidersSection key={`providers-${movieId}`} kind="movies" tmdbId={movieId} />
 
       <CastSection key={`cast-${movieId}`} kind="movies" tmdbId={movieId} />
 

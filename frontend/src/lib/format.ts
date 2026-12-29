@@ -99,3 +99,10 @@ export function calendarDayLabel(date: Date): { label: string; sub: string; toda
   if (diff === 1) return { label: i18n.t('calendar.tomorrow'), sub: full, today: false, daysUntil: null }
   return { label: full.charAt(0).toUpperCase() + full.slice(1), sub: '', today: false, daysUntil: diff > 0 ? diff : null }
 }
+
+/** 8 → "8,0": IMDb scores always carry one decimal. */
+export const ratingLabel = (rating: number) =>
+  rating.toLocaleString(locale(), { minimumFractionDigits: 1 })
+
+export const percentLabel = (percent: number) =>
+  (percent / 100).toLocaleString(locale(), { style: 'percent' })

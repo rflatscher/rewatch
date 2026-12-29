@@ -151,6 +151,7 @@
     "free": "Free",
     "ads": "Free with ads",
     "paid": "Rent or buy",
+    "more": "+{{n}} more",
     "none": "No offers in {{country}} right now.",
     "chooseCountry": "Choose your country to see where this is streaming"
   },

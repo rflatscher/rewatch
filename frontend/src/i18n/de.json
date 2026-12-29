@@ -151,6 +151,7 @@
     "free": "Kostenlos",
     "ads": "Kostenlos mit Werbung",
     "paid": "Leihen oder kaufen",
+    "more": "+{{n}} weitere",
     "none": "Derzeit keine Angebote ({{country}}).",
     "chooseCountry": "Wähle dein Land, um zu sehen, wo der Titel läuft"
   },

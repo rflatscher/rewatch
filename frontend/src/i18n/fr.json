@@ -151,6 +151,7 @@
     "free": "Gratuit",
     "ads": "Gratuit avec pub",
     "paid": "Location ou achat",
+    "more": "+{{n}} autres",
     "none": "Aucune offre actuellement ({{country}}).",
     "chooseCountry": "Choisissez votre pays pour voir où regarder ce titre"
   },
