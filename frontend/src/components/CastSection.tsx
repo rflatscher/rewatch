@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
+import Placeholder from './Placeholder'
 import { Poster } from './Poster'
 
 type CastMember = { id: number; name: string; character: string | null; profilePath: string | null }
@@ -11,11 +12,28 @@ type CastMember = { id: number; name: string; character: string | null; profileP
 export default function CastSection({ kind, tmdbId }: { kind: 'shows' | 'movies'; tmdbId: number }) {
   const { t } = useTranslation()
   const [expanded, setExpanded] = useState(false)
-  const { data } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ['cast', kind, tmdbId],
     queryFn: () => api.get<{ cast: CastMember[] }>(`/api/${kind}/${tmdbId}/cast`),
     staleTime: 60 * 60 * 1000,
   })
+
+  if (isLoading) {
+    return (
+      <div className="px-5 pt-5">
+        <div className="mb-2.5 text-[15px] font-extrabold">{t('show.cast')}</div>
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="flex flex-col gap-1.25">
+              <Placeholder className="aspect-[3/4] w-full rounded-[12px]" />
+              <Placeholder className="h-3 w-3/4 rounded" />
+              <Placeholder className="h-2.5 w-1/2 rounded" />
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
 
   const cast = data?.cast ?? []
   if (cast.length === 0) return null

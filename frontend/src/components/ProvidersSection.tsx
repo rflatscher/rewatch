@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 import { useMe, useProviders } from '../api/hooks'
 import type { WatchProviders } from '../api/types'
 import { countryName, tmdbImage } from '../lib/format'
+import Placeholder from './Placeholder'
 
 type Offer = WatchProviders['offers'][number]
 type Provider = Offer['providers'][number]
@@ -53,9 +54,17 @@ const CREDIT = 'text-dim flex-none text-[10px] font-semibold'
 
 export default function ProvidersSection({ kind, tmdbId }: { kind: 'shows' | 'movies'; tmdbId: number }) {
   const { t } = useTranslation()
-  const { data } = useProviders(kind, tmdbId)
+  const { data, isLoading } = useProviders(kind, tmdbId)
   const { data: me } = useMe()
   const [open, setOpen] = useState(false)
+  if (isLoading) {
+    return (
+      <div className="flex items-center gap-1.5 px-5 pt-3.5">
+        <Placeholder className="h-5.5 w-5.5 rounded-[6px]" />
+        <Placeholder className="h-3.5 w-36 rounded" />
+      </div>
+    )
+  }
   if (!data) return null
 
   if (!data.region) {
