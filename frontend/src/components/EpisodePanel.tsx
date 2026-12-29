@@ -2,11 +2,24 @@
 // which also keeps the plot out of sight until it is asked for.
 import { useTranslation } from 'react-i18next'
 import { useEpisode, useTracking } from '../api/hooks'
-import { runtimeLabel, tmdbImage } from '../lib/format'
+import type { SeasonScores } from '../api/types'
+import { percentLabel, ratingLabel, runtimeLabel, tmdbImage } from '../lib/format'
+import ScoreBadge from './ScoreBadge'
 import { Spinner, Stars } from './ui'
 import WatchedDate from './WatchedDate'
 
-export default function EpisodePanel({ id, rating }: { id: number; /** undefined: not aired yet, nothing to rate */ rating: number | null | undefined }) {
+export default function EpisodePanel({
+  id,
+  rating,
+  scores,
+  tmdbUrl,
+}: {
+  id: number
+  /** undefined: not aired yet, nothing to rate */
+  rating: number | null | undefined
+  scores: SeasonScores[number] | undefined
+  tmdbUrl: string
+}) {
   const { t } = useTranslation()
   const tracking = useTracking()
   const { data, isError } = useEpisode(id)
@@ -26,6 +39,18 @@ export default function EpisodePanel({ id, rating }: { id: number; /** undefined
         <div className="text-dim text-[12.5px]">{t('show.episodeNoPlot')}</div>
       )}
       {data.runtime && <div className="text-dim text-[11.5px] font-semibold">{runtimeLabel(data.runtime)}</div>}
+      {scores && (
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12.5px] font-bold">
+          {scores.imdb && (
+            <ScoreBadge
+              site="IMDb"
+              score={ratingLabel(scores.imdb.rating)}
+              href={`https://www.imdb.com/title/${scores.imdb.id}/`}
+            />
+          )}
+          {scores.tmdb !== null && <ScoreBadge site="TMDB" score={percentLabel(scores.tmdb)} href={tmdbUrl} />}
+        </div>
+      )}
       {rating !== undefined && (
         <Stars
           value={rating}

@@ -4,11 +4,20 @@ import { prisma } from '../lib/prisma.js'
 import * as tmdb from '../lib/tmdb.js'
 import { getMovieCached, getShowCached, localizeEpisodes, localizeMovies, localizeShows } from '../lib/catalog.js'
 import { LANG_TO_TMDB, toLang } from '../lib/langs.js'
-import { getScores, NO_SCORES, omdbConfigured, type OmdbScores } from '../lib/omdb.js'
+import { getScores, getSeasonScores, NO_SCORES, omdbConfigured, type OmdbScores } from '../lib/omdb.js'
 import { getOffers } from '../lib/providers.js'
 import { TtlCache } from '../lib/ttl-cache.js'
 
 const idParam = z.object({ id: z.coerce.number().int().positive() })
+
+const seasonParam = idParam.extend({ season: z.coerce.number().int().min(0) })
+
+type EpisodeScores = Record<number, { imdb: { id: string; rating: number } | null; tmdb: number | null }>
+
+// IMDb and TMDB do not always number a season alike, and another episode's score
+// is worse than none. Two days leave room for time zones.
+const sameAirDate = (a: string | null, b: string) =>
+  Math.abs(Date.parse(a ?? '') - Date.parse(b)) <= 2 * 24 * 60 * 60 * 1000
 
 // TMDB genres "News" and "Talk": guest appearances, which would otherwise crowd
 // out the roles an actor is actually known for.
@@ -167,6 +176,39 @@ export default async function catalogRoutes(app: FastifyInstance) {
       return answer
     })
   }
+
+  // IMDb and TMDB scores of a season's episodes, by episode number.
+  const seasonScoresCache = new TtlCache<EpisodeScores>()
+  app.get('/api/shows/:id/seasons/:season/scores', { preHandler: app.requireAuth }, async (request, reply) => {
+    const params = seasonParam.safeParse(request.params)
+    if (!params.success) return reply.code(400).send({ error: 'invalid_id' })
+    const { id, season } = params.data
+    const key = `${id}:${season}`
+    const hit = seasonScoresCache.get(key)
+    if (hit) return hit
+
+    const [{ episodes }, { imdb_id: imdbId }] = await Promise.all([tmdb.getSeason(id, season), tmdb.getShowExternalIds(id)])
+    // As for the titles, an answer without OMDb is not cached.
+    let complete = omdbConfigured()
+    let onImdb: Awaited<ReturnType<typeof getSeasonScores>> = []
+    if (imdbId && complete) {
+      try {
+        onImdb = await getSeasonScores(imdbId, season)
+      } catch (err) {
+        complete = false
+        request.log.warn({ imdbId, season, reason: (err as Error).message }, 'OMDb scores unavailable')
+      }
+    }
+    const scores: EpisodeScores = {}
+    for (const e of episodes) {
+      const match = onImdb.find((o) => o.number === e.episode_number && sameAirDate(e.air_date, o.airDate))
+      const imdb = match?.rating ? { id: match.imdbId, rating: match.rating } : null
+      const tmdbScore = e.vote_average && e.vote_count ? Math.round(e.vote_average * 10) : null
+      if (imdb || tmdbScore) scores[e.episode_number] = { imdb, tmdb: tmdbScore }
+    }
+    if (complete) seasonScoresCache.set(key, scores)
+    return scores
+  })
 
   // What to watch next, by TMDB's recommendations.
   const similarCache = new TtlCache<unknown>()

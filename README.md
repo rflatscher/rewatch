@@ -3,6 +3,7 @@
 > **This is a fork of [gulian/rewatch](https://github.com/gulian/rewatch).** It adds:
 > - IMDb and Rotten Tomatoes scores (optional, with a free [OMDb](https://www.omdbapi.com) key)
 > - TMDB user scores
+> - IMDb and TMDB scores for single episodes
 > - Cast pages with biography and best-known titles
 > - Episode details: tap an episode for its plot and picture, and to rate it
 > - Change the date of a viewing, or mark it as unknown to keep it out of the monthly chart

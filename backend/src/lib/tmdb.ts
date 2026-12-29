@@ -61,6 +61,8 @@ export type TmdbSeason = {
     name: string
     air_date: string | null
     runtime: number | null
+    vote_average?: number
+    vote_count?: number
   }[]
 }
 

@@ -19,10 +19,11 @@ export const NO_SCORES: OmdbScores = { title: null, rating: null, votes: null, r
 
 export const omdbConfigured = () => getSetting('OMDB_API_KEY') !== undefined
 
-function lookup(imdbId: string, key: string) {
+function lookup(imdbId: string, key: string, params: Record<string, string> = {}) {
   const url = new URL(BASE)
   url.searchParams.set('i', imdbId)
   url.searchParams.set('apikey', key)
+  for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value)
   return fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
 }
 
@@ -54,6 +55,24 @@ export async function getScores(imdbId: string): Promise<OmdbScores> {
     votes: toNumber(body.imdbVotes),
     rottenTomatoes: tomatoes ? Number(tomatoes[1]) : null,
   }
+}
+
+export type OmdbEpisode = { number: number; airDate: string; imdbId: string; rating: number | null }
+
+/** IMDb scores of a whole season with a single lookup. Throws like getScores(). */
+export async function getSeasonScores(showImdbId: string, season: number): Promise<OmdbEpisode[]> {
+  const res = await lookup(showImdbId, getSetting('OMDB_API_KEY') ?? '', { Season: String(season) })
+  if (!res.ok) throw new Error(`OMDb ${res.status}`)
+  // An unknown season is a 200 without episodes.
+  const body = (await res.json()) as {
+    Episodes?: { Episode: string; Released: string; imdbID: string; imdbRating?: string }[]
+  }
+  return (body.Episodes ?? []).map((e) => ({
+    number: Number(e.Episode),
+    airDate: e.Released,
+    imdbId: e.imdbID,
+    rating: toNumber(e.imdbRating),
+  }))
 }
 
 /** Whether OMDb accepts the key. Costs one lookup of its daily quota. */

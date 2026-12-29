@@ -17,6 +17,7 @@ import type {
   SearchResult,
   ShowDetail,
   ShowUser,
+  SeasonScores,
   Stats,
   Streamable,
   StreamingService,
@@ -118,6 +119,15 @@ export const useTmdbScore = (kind: 'shows' | 'movies', id: number) =>
     queryKey: ['tmdb-score', kind, id],
     queryFn: () => api.get<TmdbScore>(`/api/${kind}/${id}/tmdb-score`),
     staleTime: EXTRAS_STALE_MS,
+  })
+
+/** Each season costs one of OMDb's limited daily lookups, hence `enabled`. */
+export const useSeasonScores = (showId: number, season: number, enabled: boolean) =>
+  useQuery({
+    queryKey: ['season-scores', showId, season],
+    queryFn: () => api.get<SeasonScores>(`/api/shows/${showId}/seasons/${season}/scores`),
+    staleTime: EXTRAS_STALE_MS,
+    enabled,
   })
 
 export const useSimilar = (kind: 'shows' | 'movies', id: number) =>

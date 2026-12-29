@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useShow, useShowUser, useTracking } from '../api/hooks'
+import { useSeasonScores, useShow, useShowUser, useTracking } from '../api/hooks'
 import type { Episode, FollowState } from '../api/types'
 import CastSection from '../components/CastSection'
 import EpisodePanel from '../components/EpisodePanel'
@@ -11,7 +11,7 @@ import RatingBadges from '../components/RatingBadges'
 import SimilarSection from '../components/SimilarSection'
 import StateMenu from '../components/StateMenu'
 import { Spinner, Stars } from '../components/ui'
-import { clockTime, frDate, initial, posterColor, tmdbImage } from '../lib/format'
+import { clockTime, frDate, initial, posterColor, ratingLabel, tmdbImage } from '../lib/format'
 import { hasAired, knownAirInstant } from '../lib/airing'
 import { buzz } from '../lib/haptics'
 
@@ -20,6 +20,19 @@ const STATES: { key: FollowState; labelKey: string }[] = [
   { key: 'ARCHIVED', labelKey: 'show.archived' },
   { key: 'FOR_LATER', labelKey: 'show.forLater' },
 ]
+
+/** Turns true once the element comes near the screen, and stays true. */
+function useReached<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  const [reached, setReached] = useState(false)
+  useEffect(() => {
+    if (reached || !ref.current) return
+    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setReached(true), { rootMargin: '200px' })
+    observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [reached])
+  return [ref, reached] as const
+}
 
 function SeasonBlock({
   season,
@@ -44,10 +57,14 @@ function SeasonBlock({
   const complete = aired.length > 0 && seen === aired.length
   const [open, setOpen] = useState(!complete && aired.length > 0)
   const [asking, setAsking] = useState(false)
+  // Unwatched seasons all start unfolded, which for a long show is dozens of them:
+  // scores are only looked up for those actually scrolled to.
+  const [ref, reached] = useReached<HTMLDivElement>()
+  const { data: scores } = useSeasonScores(showId, season, open && reached && aired.length > 0)
   const tracking = useTracking()
 
   return (
-    <div className="bg-card overflow-hidden rounded-[14px] border border-line">
+    <div ref={ref} className="bg-card overflow-hidden rounded-[14px] border border-line">
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -77,6 +94,7 @@ function SeasonBlock({
             // local clock with `airDate` would print a pair that never
             // happened. With no known instant, the bare date stands alone.
             const at = knownAirInstant(e)
+            const score = future ? undefined : scores?.[e.number]
             return (
               <div key={e.id} className="border-b border-white/[.045] last:border-b-0">
                 <div className={`hover:bg-track/40 flex items-center gap-3 px-4 py-2.75 transition-colors ${future ? 'opacity-45' : ''}`}>
@@ -94,6 +112,7 @@ function SeasonBlock({
                       {e.airDate && (
                         <div className="text-dim mt-0.5 text-[11px] font-semibold">
                           {at ? `${frDate(at)} · ${clockTime(at)}` : frDate(e.airDate)}
+                          {score?.imdb && ` · IMDb ${ratingLabel(score.imdb.rating)}`}
                         </div>
                       )}
                     </div>
@@ -128,7 +147,14 @@ function SeasonBlock({
                     </button>
                   )}
                 </div>
-                {openEpisode === e.id && <EpisodePanel id={e.id} rating={future ? undefined : (ratings[e.id] ?? null)} />}
+                {openEpisode === e.id && (
+                  <EpisodePanel
+                    id={e.id}
+                    rating={future ? undefined : (ratings[e.id] ?? null)}
+                    scores={score}
+                    tmdbUrl={`https://www.themoviedb.org/tv/${showId}/season/${season}/episode/${e.number}`}
+                  />
+                )}
               </div>
             )
           })}
@@ -346,7 +372,7 @@ export default function ShowDetail() {
         </div>
       </div>
 
-      <ProvidersSection kind="shows" tmdbId={showId} />
+      <ProvidersSection key={`providers-${showId}`} kind="shows" tmdbId={showId} />
 
       <CastSection key={`cast-${showId}`} kind="shows" tmdbId={showId} />
 
