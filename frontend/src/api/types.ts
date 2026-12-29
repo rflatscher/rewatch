@@ -120,7 +120,10 @@ export type WatchProviders = {
 }
 
 /** By episode number; TMDB in percent. Episodes without any score are missing. */
-export type SeasonScores = Record<number, { imdb: { id: string; rating: number } | null; tmdb: number | null }>
+export type SeasonScores = {
+  [episode: number]: { imdb: { id: string; rating: number } | null; tmdb: number | null }
+  incomplete?: true
+}
 
 export type TmdbScore = { score: { url: string; percent: number } | null }
 
@@ -130,6 +133,8 @@ export type ImdbInfo = {
   rating: number | null
   votes: number | null
   rottenTomatoes: number | null
+  /** OMDb did not answer: the scores may still come. */
+  incomplete?: true
 }
 
 export type EpisodeDetails = {

@@ -12,7 +12,11 @@ const idParam = z.object({ id: z.coerce.number().int().positive() })
 
 const seasonParam = idParam.extend({ season: z.coerce.number().int().min(0) })
 
-type EpisodeScores = Record<number, { imdb: { id: string; rating: number } | null; tmdb: number | null }>
+// `incomplete`: OMDb did not answer, so asking again may bring more.
+type EpisodeScores = {
+  [episode: number]: { imdb: { id: string; rating: number } | null; tmdb: number | null }
+  incomplete?: true
+}
 
 // IMDb and TMDB do not always number a season alike, and another episode's score
 // is worse than none. Two days leave room for time zones.
@@ -156,7 +160,7 @@ export default async function catalogRoutes(app: FastifyInstance) {
         return answer
       } catch (err) {
         request.log.warn({ imdbId, reason: (err as Error).message }, 'OMDb scores unavailable')
-        return unrated
+        return { ...unrated, incomplete: true }
       }
     })
   }
@@ -189,13 +193,13 @@ export default async function catalogRoutes(app: FastifyInstance) {
 
     const [{ episodes }, { imdb_id: imdbId }] = await Promise.all([tmdb.getSeason(id, season), tmdb.getShowExternalIds(id)])
     // As for the titles, an answer without OMDb is not cached.
-    let complete = omdbConfigured()
+    let failed = false
     let onImdb: Awaited<ReturnType<typeof getSeasonScores>> = []
-    if (imdbId && complete) {
+    if (imdbId && omdbConfigured()) {
       try {
         onImdb = await getSeasonScores(imdbId, season)
       } catch (err) {
-        complete = false
+        failed = true
         request.log.warn({ imdbId, season, reason: (err as Error).message }, 'OMDb scores unavailable')
       }
     }
@@ -206,8 +210,8 @@ export default async function catalogRoutes(app: FastifyInstance) {
       const tmdbScore = e.vote_average && e.vote_count ? Math.round(e.vote_average * 10) : null
       if (imdb || tmdbScore) scores[e.episode_number] = { imdb, tmdb: tmdbScore }
     }
-    if (complete) seasonScoresCache.set(key, scores)
-    return scores
+    if (omdbConfigured() && !failed) seasonScoresCache.set(key, scores)
+    return failed ? { ...scores, incomplete: true } : scores
   })
 
   // What to watch next, by TMDB's recommendations.

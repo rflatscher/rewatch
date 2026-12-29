@@ -72,6 +72,15 @@ export const useMovieUser = (id: number) =>
 // Slow-moving extras the server already caches for a day.
 const EXTRAS_STALE_MS = 60 * 60 * 1000
 
+// OMDb sometimes fails to answer in time. Such scores are asked for again a few
+// times, so they fill in by themselves, but not for as long as an outage lasts.
+const RETRY_AFTER_MS = [5_000, 15_000, 30_000]
+const fillIn = {
+  staleTime: (query: { state: { data?: { incomplete?: true } } }) => (query.state.data?.incomplete ? 0 : EXTRAS_STALE_MS),
+  refetchInterval: (query: { state: { data?: { incomplete?: true }; dataUpdateCount: number } }) =>
+    (query.state.data?.incomplete && RETRY_AFTER_MS[query.state.dataUpdateCount - 1]) || false,
+}
+
 export const usePerson = (id: number) =>
   useQuery({
     queryKey: ['person', id],
@@ -111,7 +120,7 @@ export const useImdb = (kind: 'shows' | 'movies', id: number) =>
   useQuery({
     queryKey: ['imdb', kind, id],
     queryFn: () => api.get<ImdbInfo>(`/api/${kind}/${id}/imdb`),
-    staleTime: EXTRAS_STALE_MS,
+    ...fillIn,
   })
 
 export const useTmdbScore = (kind: 'shows' | 'movies', id: number) =>
@@ -126,7 +135,7 @@ export const useSeasonScores = (showId: number, season: number, enabled: boolean
   useQuery({
     queryKey: ['season-scores', showId, season],
     queryFn: () => api.get<SeasonScores>(`/api/shows/${showId}/seasons/${season}/scores`),
-    staleTime: EXTRAS_STALE_MS,
+    ...fillIn,
     enabled,
   })
 

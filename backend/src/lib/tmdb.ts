@@ -4,6 +4,7 @@
 import { getSetting } from './settings.js'
 
 const BASE = 'https://api.themoviedb.org/3'
+const TIMEOUT_MS = 10_000
 // Instance default (base cache rows); per-call override for translations.
 export const defaultLanguage = () => getSetting('TMDB_LANGUAGE') ?? 'en-US'
 
@@ -30,7 +31,7 @@ async function tmdb<T>(path: string, params: Record<string, string> = {}, langua
   if (token.includes('.')) headers.Authorization = `Bearer ${token}`
   else url.searchParams.set('api_key', token)
 
-  const res = await fetch(url, { headers })
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(TIMEOUT_MS) })
   if (!res.ok) throw new TmdbError(res.status, `TMDB ${res.status} on ${path}`)
   return res.json() as Promise<T>
 }
