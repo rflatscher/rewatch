@@ -97,6 +97,10 @@
     "watchedMovies": "Watched movies"
   },
   "filters": {
+    "title": "Filter & sort",
+    "titleActive": "Filter & sort (active)",
+    "apply": "Apply",
+    "clear": "Clear",
     "service": "Streaming service",
     "allServices": "All services",
     "myServices": "On my services",

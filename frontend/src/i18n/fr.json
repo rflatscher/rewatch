@@ -97,6 +97,10 @@
     "watchedMovies": "Films vus"
   },
   "filters": {
+    "title": "Filtrer et trier",
+    "titleActive": "Filtrer et trier (actif)",
+    "apply": "Appliquer",
+    "clear": "Réinitialiser",
     "service": "Service de streaming",
     "allServices": "Tous les services",
     "myServices": "Sur mes services",

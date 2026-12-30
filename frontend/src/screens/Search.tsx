@@ -199,9 +199,9 @@ export default function Search() {
   return (
     <div className="flex min-h-full flex-col">
       <ScreenTitle title={t('search.title')} />
-      <div className="px-4 pt-3.5 pb-1.5 lg:flex lg:items-center lg:gap-3.5 lg:px-8">
+      <div className="px-4 pt-3.5 pb-1.5 flex gap-2.5 lg:px-8">
         <label
-          className={`bg-card flex items-center gap-2.5 rounded-[14px] border px-4 py-3.25 lg:min-w-0 lg:max-w-md lg:flex-1 ${
+          className={`bg-card flex items-center gap-2.5 rounded-[14px] border px-4 py-3.25 min-w-0 flex-1 lg:max-w-md ${
             searching ? 'border-accent border-[1.5px]' : 'border-white/8'
           }`}
         >
@@ -219,7 +219,7 @@ export default function Search() {
           )}
         </label>
         {!searching && hasTitles && (
-          <LibraryFilters filters={filters} kind={shownType} sortable={sortable} place="beside-search" />
+          <LibraryFilters filters={filters} kind={shownType} sortable={sortable} />
         )}
       </div>
 
@@ -275,9 +275,6 @@ export default function Search() {
                 </button>
               ))}
             </div>
-          )}
-          {hasTitles && (
-            <LibraryFilters filters={filters} kind={shownType} sortable={sortable} place="below" />
           )}
           {filters.incomplete && (
             <div className="text-dim px-1 text-[12px] font-semibold">{t('filters.servicesIncomplete')}</div>

@@ -6,6 +6,7 @@ import { useSessionState } from './session-state'
 export type Kind = 'shows' | 'movies'
 type Title = { tmdbId: number; genres: string[] }
 export type ShowSort = 'recent' | 'fewest' | 'most'
+export type FilterChoice = { service: string; genre: string; sort: ShowSort }
 
 export const ALL = ''
 export const MINE = 'mine'
@@ -23,7 +24,7 @@ export function compareEpisodesLeft(a: number, b: number, sort: 'fewest' | 'most
  * State of the filters of one screen. `titles` is everything the current view
  * holds before filtering; it decides which genres are offered. A stored choice
  * that is not on offer counts as "all", so nothing is hidden by a filter the
- * dropdowns do not show.
+ * dialog does not show.
  */
 export function useLibraryFilters(screen: string, titles: Record<Kind, Title[]>) {
   const { i18n } = useTranslation()
@@ -53,17 +54,35 @@ export function useLibraryFilters(screen: string, titles: Record<Kind, Title[]>)
     return !!on && (service === MINE || on.includes(Number(service)))
   }
 
+  /** What the dialog was set to. The genre is that of the kind on screen. */
+  const apply = (kind: Kind, choice: FilterChoice) => {
+    setService(choice.service)
+    ;(kind === 'shows' ? setShowGenre : setMovieGenre)(choice.genre)
+    setSort(choice.sort)
+  }
+
+  const clear = () => {
+    setService(ALL)
+    setShowGenre(ALL)
+    setMovieGenre(ALL)
+    setSort('recent')
+  }
+
+  /** Whether anything applies to the list on screen, not just to the other tab. */
+  const isActive = (kind: Kind, sortable: boolean) =>
+    service !== ALL || genre[kind] !== ALL || (sortable && sort !== 'recent')
+
   return {
     matches,
+    apply,
+    clear,
+    isActive,
     mine,
     region: me?.region ?? null,
     service,
-    setService,
     genres,
     genre,
-    setGenre: { shows: setShowGenre, movies: setMovieGenre },
     sort,
-    setSort,
     /** The list is empty only because the services are still being looked up. */
     loading: service !== ALL && offers.isLoading,
     incomplete: service !== ALL && (offers.isError || !!offers.data?.incomplete),

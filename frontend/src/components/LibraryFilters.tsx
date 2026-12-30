@@ -1,111 +1,175 @@
-// Dropdowns to filter by streaming service and genre and to order shows, shared
-// by "up next" and the library.
+// The filter button of "up next" and the library, with the dialog behind it:
+// streaming service, genre and the order of shows.
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useStreamingServices } from '../api/hooks'
-import { ALL, MINE, type Kind, type ShowSort, type useLibraryFilters } from '../lib/library-filters'
+import { ALL, MINE, type FilterChoice, type Kind, type ShowSort, type useLibraryFilters } from '../lib/library-filters'
 
-function PillSelect({
+type Filters = ReturnType<typeof useLibraryFilters>
+
+function PillGroup<T extends string>({
   label,
   value,
-  active,
   onChange,
   options,
 }: {
   label: string
-  value: string
-  active: boolean
-  onChange: (value: string) => void
-  options: [string, string][]
+  value: T
+  onChange: (value: T) => void
+  options: [T, string][]
 }) {
   return (
-    <span className={`relative inline-flex max-w-full lg:max-w-44 ${active ? 'text-ink' : 'text-muted'}`}>
-      <select
-        value={value}
-        aria-label={label}
-        onChange={(e) => onChange(e.target.value)}
-        className={`max-w-full cursor-pointer appearance-none truncate rounded-full border py-1.5 pr-7 pl-3.5 text-[12px] font-extrabold transition-colors ${
-          active ? 'border-accent bg-accent' : 'border-border bg-transparent'
-        }`}
-      >
+    <div role="group" aria-label={label} className="flex flex-col gap-2">
+      <div className="text-muted text-[13px] font-bold">{label}</div>
+      <div className="flex flex-wrap gap-1.5">
         {options.map(([key, text]) => (
-          // The open list may be drawn by the page and would inherit the pill's colours.
-          <option key={key} value={key} className="bg-card text-text">
+          <button
+            key={key}
+            type="button"
+            aria-pressed={value === key}
+            onClick={() => onChange(key)}
+            className={`max-w-full truncate rounded-full border px-3.5 py-1.5 text-[12px] font-extrabold transition-colors ${
+              value === key ? 'border-accent bg-accent text-ink' : 'text-muted border-border bg-transparent'
+            }`}
+          >
             {text}
-          </option>
+          </button>
         ))}
-      </select>
-      <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[9px]">
-        ▼
-      </span>
-    </span>
+      </div>
+    </div>
   )
 }
 
-/**
- * `place`: on wide screens the dropdowns sit at the right of the search field;
- * phones have no room there and show them further down.
- */
-export function LibraryFilters({
+/** Mounted only while open, so its draft always starts from what applies now. */
+function FilterDialog({
   filters,
   kind,
   sortable,
-  place,
+  onClose,
 }: {
-  filters: ReturnType<typeof useLibraryFilters>
+  filters: Filters
   kind: Kind
   sortable: boolean
-  place: 'beside-search' | 'below'
+  onClose: () => void
 }) {
   const { t } = useTranslation()
-  const { mine, service, genre, genres, sort } = filters
+  const { mine, genres } = filters
+  const [draft, setDraft] = useState<FilterChoice>({
+    service: filters.service,
+    genre: filters.genre[kind],
+    sort: filters.sort,
+  })
   const { data: services } = useStreamingServices(filters.region, mine.length > 0)
   const named = (services ?? []).filter((s) => mine.includes(s.id))
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
   return (
-    <div
-      className={
-        place === 'below' ? 'flex flex-wrap gap-1.5 py-0.5 lg:hidden' : 'ml-auto hidden flex-none gap-1.5 lg:flex'
-      }
-    >
-      {mine.length > 0 && (
-        <PillSelect
-          label={t('filters.service')}
-          value={service}
-          active={service !== ALL}
-          onChange={filters.setService}
-          options={[
-            [ALL, t('filters.allServices')],
-            [MINE, t('filters.myServices')],
-            ...named.map((s): [string, string] => [String(s.id), s.name]),
-            // Still being loaded, or no longer listed for the country.
-            ...(service !== ALL && service !== MINE && !named.some((s) => String(s.id) === service)
-              ? [[service, '…'] as [string, string]]
-              : []),
-          ]}
-        />
-      )}
-      {genres[kind].length > 0 && (
-        <PillSelect
-          label={t('filters.genre')}
-          value={genre[kind]}
-          active={genre[kind] !== ALL}
-          onChange={filters.setGenre[kind]}
-          options={[[ALL, t('filters.allGenres')], ...genres[kind].map((g): [string, string] => [g, g])]}
-        />
-      )}
-      {sortable && (
-        <PillSelect
-          label={t('filters.sort')}
-          value={sort}
-          active={sort !== 'recent'}
-          onChange={(v) => filters.setSort(v as ShowSort)}
-          options={[
-            ['recent', t('filters.sortRecent')],
-            ['fewest', t('filters.sortFewest')],
-            ['most', t('filters.sortMost')],
-          ]}
-        />
-      )}
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('filters.title')}
+        onClick={(e) => e.stopPropagation()}
+        className="bg-surface flex max-h-[85dvh] w-full max-w-md flex-col gap-4 rounded-t-3xl border border-line p-6 sm:rounded-3xl"
+      >
+        <div className="text-lg font-extrabold">{t('filters.title')}</div>
+        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto">
+          {mine.length > 0 && (
+            <PillGroup
+              label={t('filters.service')}
+              value={draft.service}
+              onChange={(service) => setDraft({ ...draft, service })}
+              options={[
+                [ALL, t('filters.allServices')],
+                [MINE, t('filters.myServices')],
+                ...named.map((s): [string, string] => [String(s.id), s.name]),
+              ]}
+            />
+          )}
+          {genres[kind].length > 0 && (
+            <PillGroup
+              label={t('filters.genre')}
+              value={draft.genre}
+              onChange={(genre) => setDraft({ ...draft, genre })}
+              options={[[ALL, t('filters.allGenres')], ...genres[kind].map((g): [string, string] => [g, g])]}
+            />
+          )}
+          {sortable && (
+            <PillGroup<ShowSort>
+              label={t('filters.sort')}
+              value={draft.sort}
+              onChange={(sort) => setDraft({ ...draft, sort })}
+              options={[
+                ['recent', t('filters.sortRecent')],
+                ['fewest', t('filters.sortFewest')],
+                ['most', t('filters.sortMost')],
+              ]}
+            />
+          )}
+        </div>
+        <div className="flex flex-none gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              filters.clear()
+              onClose()
+            }}
+            className="bg-card flex-1 rounded-[14px] border border-line py-3.5 text-[15px] font-extrabold"
+          >
+            {t('filters.clear')}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              filters.apply(kind, draft)
+              onClose()
+            }}
+            className="bg-accent text-ink flex-1 rounded-[14px] py-3.5 text-[15px] font-extrabold"
+          >
+            {t('filters.apply')}
+          </button>
+        </div>
+      </div>
     </div>
+  )
+}
+
+/** Sits beside a search field and takes its height. */
+export function LibraryFilters({ filters, kind, sortable }: { filters: Filters; kind: Kind; sortable: boolean }) {
+  const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const active = filters.isActive(kind, sortable)
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={active ? t('filters.titleActive') : t('filters.title')}
+        onClick={() => setOpen(true)}
+        className={`ml-auto flex w-12 flex-none items-center justify-center self-stretch rounded-[14px] border transition-colors ${
+          active ? 'border-accent bg-accent text-ink' : 'bg-card text-muted border-white/8'
+        }`}
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden>
+          <path
+            d="M4 5h16l-6.2 7.4V19l-3.6-2v-4.6z"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
+      {open && <FilterDialog filters={filters} kind={kind} sortable={sortable} onClose={() => setOpen(false)} />}
+    </>
   )
 }

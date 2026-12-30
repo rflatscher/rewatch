@@ -280,9 +280,9 @@ export default function UpNext() {
       ) : (
         <div className="flex flex-col gap-2.5 px-4 pt-3 pb-4 lg:px-8">
           <InstallBanner />
-          <div className="lg:flex lg:items-center lg:gap-3.5">
+          <div className="flex gap-2.5">
             <label
-              className={`bg-card flex items-center gap-2.5 rounded-[14px] border px-4 py-2.75 lg:min-w-0 lg:max-w-md lg:flex-1 ${
+              className={`bg-card flex items-center gap-2.5 rounded-[14px] border px-4 py-2.75 min-w-0 flex-1 lg:max-w-md ${
                 query ? 'border-accent border-[1.5px]' : 'border-white/8'
               }`}
             >
@@ -307,7 +307,7 @@ export default function UpNext() {
                 </button>
               )}
             </label>
-            <LibraryFilters filters={filters} kind={shownTab} sortable={shownTab === 'shows'} place="beside-search" />
+            <LibraryFilters filters={filters} kind={shownTab} sortable={shownTab === 'shows'} />
           </div>
           {data.movies.length > 0 && (
             <div className="flex gap-1.5 py-0.5">
@@ -327,7 +327,6 @@ export default function UpNext() {
               ))}
             </div>
           )}
-          <LibraryFilters filters={filters} kind={shownTab} sortable={shownTab === 'shows'} place="below" />
           {filters.incomplete && (
             <div className="text-dim px-1 text-[12px] font-semibold">{t('filters.servicesIncomplete')}</div>
           )}
