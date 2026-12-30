@@ -88,13 +88,24 @@ export default function Stats() {
             <span className="text-sm font-extrabold">{t('stats.last12Months')}</span>
             <span className="text-muted text-[11.5px] font-bold">{t('stats.inHours')}</span>
           </div>
-          <div className="mt-3.5 flex h-24 items-end gap-1.5">
+          <div className="mt-2 flex h-28 items-end gap-1.5">
             {months.map((m, i) => (
-              <div key={i} className="flex h-full flex-1 flex-col items-center justify-end gap-1.25">
-                <div
-                  className={`w-full rounded-t-[5px] rounded-b-sm ${m.current ? 'bg-accent' : 'bg-border'}`}
-                  style={{ height: `${Math.max(2, (m.hours / maxHours) * 100)}%` }}
-                />
+              <div key={i} className="flex h-full min-w-0 flex-1 flex-col items-center gap-1.25">
+                {/* The margin leaves room for the value above the tallest bar. */}
+                <div className="mt-4 flex min-h-0 w-full flex-1 flex-col justify-end">
+                  <div
+                    className={`relative w-full rounded-t-[5px] rounded-b-sm ${m.current ? 'bg-accent' : 'bg-border'}`}
+                    style={{ height: `${Math.max(2, (m.hours / maxHours) * 100)}%` }}
+                  >
+                    {m.hours > 0 && (
+                      <div
+                        className={`absolute inset-x-0 bottom-full pb-0.5 text-center text-[10px] leading-none font-bold whitespace-nowrap ${m.current ? 'text-accent' : 'text-muted'}`}
+                      >
+                        {m.hours < 1 ? '<1' : Math.round(m.hours).toLocaleString(numberLocale)}
+                      </div>
+                    )}
+                  </div>
+                </div>
                 <div className={`text-[9px] font-bold ${m.current ? 'text-accent' : 'text-dim'}`}>{m.label}</div>
               </div>
             ))}
