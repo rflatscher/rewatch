@@ -280,32 +280,35 @@ export default function UpNext() {
       ) : (
         <div className="flex flex-col gap-2.5 px-4 pt-3 pb-4 lg:px-8">
           <InstallBanner />
-          <label
-            className={`bg-card flex items-center gap-2.5 rounded-[14px] border px-4 py-2.75 lg:max-w-md ${
-              query ? 'border-accent border-[1.5px]' : 'border-white/8'
-            }`}
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" className="flex-none">
-              <path
-                d="M10 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12z M14.5 14.5L20 20"
-                fill="none"
-                stroke={query ? 'var(--color-accent)' : 'var(--color-dim)'}
-                strokeWidth="2"
-                strokeLinecap="round"
+          <div className="lg:flex lg:items-center lg:gap-3.5">
+            <label
+              className={`bg-card flex items-center gap-2.5 rounded-[14px] border px-4 py-2.75 lg:min-w-0 lg:max-w-md lg:flex-1 ${
+                query ? 'border-accent border-[1.5px]' : 'border-white/8'
+              }`}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" className="flex-none">
+                <path
+                  d="M10 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12z M14.5 14.5L20 20"
+                  fill="none"
+                  stroke={query ? 'var(--color-accent)' : 'var(--color-dim)'}
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              </svg>
+              <input
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                placeholder={t(shownTab === 'movies' ? 'upnext.filterPlaceholderMovies' : 'upnext.filterPlaceholder')}
+                className="placeholder:text-dim w-full bg-transparent text-[14px] font-semibold outline-none"
               />
-            </svg>
-            <input
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-              placeholder={t(shownTab === 'movies' ? 'upnext.filterPlaceholderMovies' : 'upnext.filterPlaceholder')}
-              className="placeholder:text-dim w-full bg-transparent text-[14px] font-semibold outline-none"
-            />
-            {query && (
-              <button type="button" onClick={() => setFilter('')} className="text-dim text-[13px] font-semibold">
-                ✕
-              </button>
-            )}
-          </label>
+              {query && (
+                <button type="button" onClick={() => setFilter('')} className="text-dim text-[13px] font-semibold">
+                  ✕
+                </button>
+              )}
+            </label>
+            <LibraryFilters filters={filters} kind={shownTab} sortable={shownTab === 'shows'} place="beside-search" />
+          </div>
           {data.movies.length > 0 && (
             <div className="flex gap-1.5 py-0.5">
               {(['shows', 'movies'] as const).map((key) => (
@@ -324,7 +327,10 @@ export default function UpNext() {
               ))}
             </div>
           )}
-          <LibraryFilters filters={filters} kind={shownTab} sortable={shownTab === 'shows'} />
+          <LibraryFilters filters={filters} kind={shownTab} sortable={shownTab === 'shows'} place="below" />
+          {filters.incomplete && (
+            <div className="text-dim px-1 text-[12px] font-semibold">{t('filters.servicesIncomplete')}</div>
+          )}
           {filters.loading ? (
             <Spinner />
           ) : (

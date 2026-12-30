@@ -176,6 +176,8 @@ export default function Search() {
   const shownType = hasBothTypes ? typeTab : viewMovies.length > 0 ? 'movies' : 'shows'
   const showsVisible = shownType === 'shows'
   const moviesVisible = shownType === 'movies'
+  const hasTitles = hasShows || viewMovies.length > 0
+  const sortable = showsVisible && filter !== 'WATCHED'
 
   const showForLaterMovies = moviesVisible && (filter === 'ALL' || filter === 'FOR_LATER') && forLaterMovies.length > 0
   const showArchivedMovies = moviesVisible && (filter === 'ALL' || filter === 'ARCHIVED') && archivedMovies.length > 0
@@ -197,9 +199,9 @@ export default function Search() {
   return (
     <div className="flex min-h-full flex-col">
       <ScreenTitle title={t('search.title')} />
-      <div className="px-4 pt-3.5 pb-1.5 lg:max-w-3xl lg:px-8">
+      <div className="px-4 pt-3.5 pb-1.5 lg:flex lg:max-w-4xl lg:items-center lg:gap-3.5 lg:px-8">
         <label
-          className={`bg-card flex items-center gap-2.5 rounded-[14px] border px-4 py-3.25 ${
+          className={`bg-card flex items-center gap-2.5 rounded-[14px] border px-4 py-3.25 lg:min-w-0 lg:flex-1 ${
             searching ? 'border-accent border-[1.5px]' : 'border-white/8'
           }`}
         >
@@ -216,6 +218,9 @@ export default function Search() {
             </button>
           )}
         </label>
+        {!searching && hasTitles && (
+          <LibraryFilters filters={filters} kind={shownType} sortable={sortable} place="beside-search" />
+        )}
       </div>
 
       {searching ? (
@@ -271,8 +276,11 @@ export default function Search() {
               ))}
             </div>
           )}
-          {(hasShows || viewMovies.length > 0) && (
-            <LibraryFilters filters={filters} kind={shownType} sortable={showsVisible && filter !== 'WATCHED'} />
+          {hasTitles && (
+            <LibraryFilters filters={filters} kind={shownType} sortable={sortable} place="below" />
+          )}
+          {filters.incomplete && (
+            <div className="text-dim px-1 text-[12px] font-semibold">{t('filters.servicesIncomplete')}</div>
           )}
           {filters.loading && <Spinner />}
           {showsVisible && (
@@ -302,7 +310,7 @@ export default function Search() {
             !filters.loading &&
             !(filter === 'WATCHED' && watched.isLoading) && (
               <div className="text-dim py-8 text-center text-sm">
-                {hasShows || viewMovies.length > 0 ? t('upnext.filterNoMatch') : t('search.filterEmpty')}
+                {hasTitles ? t('upnext.filterNoMatch') : t('search.filterEmpty')}
               </div>
             )}
           {showFavoriteMovies && <PosterGrid title={t('search.favoriteMovies')} items={movieItems(favoriteMovies)} />}

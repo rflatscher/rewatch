@@ -18,7 +18,7 @@ function PillSelect({
   options: [string, string][]
 }) {
   return (
-    <span className={`relative inline-flex max-w-full ${active ? 'text-ink' : 'text-muted'}`}>
+    <span className={`relative inline-flex max-w-full lg:max-w-44 ${active ? 'text-ink' : 'text-muted'}`}>
       <select
         value={value}
         aria-label={label}
@@ -41,14 +41,20 @@ function PillSelect({
   )
 }
 
+/**
+ * `place`: on wide screens the dropdowns sit at the right of the search field;
+ * phones have no room there and show them further down.
+ */
 export function LibraryFilters({
   filters,
   kind,
   sortable,
+  place,
 }: {
   filters: ReturnType<typeof useLibraryFilters>
   kind: Kind
   sortable: boolean
+  place: 'beside-search' | 'below'
 }) {
   const { t } = useTranslation()
   const { mine, service, genre, genres, sort } = filters
@@ -56,51 +62,50 @@ export function LibraryFilters({
   const named = (services ?? []).filter((s) => mine.includes(s.id))
 
   return (
-    <>
-      <div className="flex flex-wrap gap-1.5 py-0.5">
-        {mine.length > 0 && (
-          <PillSelect
-            label={t('filters.service')}
-            value={service}
-            active={service !== ALL}
-            onChange={filters.setService}
-            options={[
-              [ALL, t('filters.allServices')],
-              [MINE, t('filters.myServices')],
-              ...named.map((s): [string, string] => [String(s.id), s.name]),
-              // Still being loaded, or no longer listed for the country.
-              ...(service !== ALL && service !== MINE && !named.some((s) => String(s.id) === service)
-                ? [[service, '…'] as [string, string]]
-                : []),
-            ]}
-          />
-        )}
-        {genres[kind].length > 0 && (
-          <PillSelect
-            label={t('filters.genre')}
-            value={genre[kind]}
-            active={genre[kind] !== ALL}
-            onChange={filters.setGenre[kind]}
-            options={[[ALL, t('filters.allGenres')], ...genres[kind].map((g): [string, string] => [g, g])]}
-          />
-        )}
-        {sortable && (
-          <PillSelect
-            label={t('filters.sort')}
-            value={sort}
-            active={sort !== 'recent'}
-            onChange={(v) => filters.setSort(v as ShowSort)}
-            options={[
-              ['recent', t('filters.sortRecent')],
-              ['fewest', t('filters.sortFewest')],
-              ['most', t('filters.sortMost')],
-            ]}
-          />
-        )}
-      </div>
-      {filters.incomplete && (
-        <div className="text-dim px-1 text-[12px] font-semibold">{t('filters.servicesIncomplete')}</div>
+    <div
+      className={
+        place === 'below' ? 'flex flex-wrap gap-1.5 py-0.5 lg:hidden' : 'ml-auto hidden flex-none gap-1.5 lg:flex'
+      }
+    >
+      {mine.length > 0 && (
+        <PillSelect
+          label={t('filters.service')}
+          value={service}
+          active={service !== ALL}
+          onChange={filters.setService}
+          options={[
+            [ALL, t('filters.allServices')],
+            [MINE, t('filters.myServices')],
+            ...named.map((s): [string, string] => [String(s.id), s.name]),
+            // Still being loaded, or no longer listed for the country.
+            ...(service !== ALL && service !== MINE && !named.some((s) => String(s.id) === service)
+              ? [[service, '…'] as [string, string]]
+              : []),
+          ]}
+        />
       )}
-    </>
+      {genres[kind].length > 0 && (
+        <PillSelect
+          label={t('filters.genre')}
+          value={genre[kind]}
+          active={genre[kind] !== ALL}
+          onChange={filters.setGenre[kind]}
+          options={[[ALL, t('filters.allGenres')], ...genres[kind].map((g): [string, string] => [g, g])]}
+        />
+      )}
+      {sortable && (
+        <PillSelect
+          label={t('filters.sort')}
+          value={sort}
+          active={sort !== 'recent'}
+          onChange={(v) => filters.setSort(v as ShowSort)}
+          options={[
+            ['recent', t('filters.sortRecent')],
+            ['fewest', t('filters.sortFewest')],
+            ['most', t('filters.sortMost')],
+          ]}
+        />
+      )}
+    </div>
   )
 }
