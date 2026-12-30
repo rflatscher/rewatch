@@ -108,7 +108,13 @@ export type Person = {
 
 export type StreamingService = { id: number; name: string; logoPath: string | null }
 
-export type Streamable = { shows: number[]; movies: number[]; incomplete: boolean }
+/** By title, the user's own services that include it. Titles on none are missing. */
+export type LibraryOffers = {
+  shows: Record<number, number[]>
+  movies: Record<number, number[]>
+  /** Some titles could not be looked up. */
+  incomplete: boolean
+}
 
 export type WatchProviders = {
   region: string | null
@@ -277,5 +283,5 @@ export type AdminSetting = {
   value: string | null // null for secrets, always
 }
 
-export type HighlightCard = { kind: 'show' | 'movie'; tmdbId: number; title: string; posterPath: string | null }
+export type HighlightCard = { kind: 'show' | 'movie'; tmdbId: number; title: string; posterPath: string | null; genres: string[] }
 export type Highlights = { favorites: HighlightCard[]; topRated: (HighlightCard & { rating: number })[] }

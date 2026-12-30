@@ -36,7 +36,7 @@ export default function ServicesModal({ me, onClose }: { me: User; onClose: () =
     try {
       await api.patch('/api/auth/streaming-providers', { providers: [...chosen] })
       await qc.invalidateQueries({ queryKey: ['me'] })
-      await qc.invalidateQueries({ queryKey: ['streamable'] })
+      await qc.invalidateQueries({ queryKey: ['library-offers'] })
       onClose()
     } catch {
       setFailed(true)

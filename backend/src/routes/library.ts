@@ -1,7 +1,7 @@
 // Aggregated reads: "up next" home, calendar, per-user overlays for detail pages.
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
-import { filterIncluded } from '../lib/providers.js'
+import { findIncluded } from '../lib/providers.js'
 import { prisma } from '../lib/prisma.js'
 import { Prisma } from '../generated/prisma/client.js'
 import { localizeEpisodes, localizeMovies, localizeShows } from '../lib/catalog.js'
@@ -286,24 +286,34 @@ export default async function libraryRoutes(app: FastifyInstance) {
     return localized.map((e) => ({ ...e, show: { ...e.show, name: showNames.get(e.show.tmdbId) ?? e.show.name } }))
   })
 
-  // For-later titles the user can watch right now on their own services.
-  app.get('/api/library/streamable', { preHandler: app.requireAuth }, async (request) => {
+  // Which of the user's own services include each title of their library.
+  app.get('/api/library/offers', { preHandler: app.requireAuth }, async (request) => {
     const { id: userId, region, streamingProviders } = request.user!
-    if (!region || streamingProviders.length === 0) return { shows: [], movies: [], incomplete: false }
-    const [shows, movies] = await Promise.all([
-      prisma.follow.findMany({ where: { userId, state: 'FOR_LATER' }, select: { showTmdbId: true } }),
-      prisma.movieWatchlistEntry.findMany({ where: { userId, state: 'FOR_LATER' }, select: { movieTmdbId: true } }),
+    if (!region || streamingProviders.length === 0) return { shows: {}, movies: {}, incomplete: false }
+    const [follows, listed, watched, favorites] = await Promise.all([
+      prisma.follow.findMany({ where: { userId }, select: { showTmdbId: true } }),
+      prisma.movieWatchlistEntry.findMany({ where: { userId }, select: { movieTmdbId: true } }),
+      prisma.watchEvent.findMany({
+        where: { userId, movieId: { not: null } },
+        distinct: ['movieId'],
+        select: { movieId: true },
+      }),
+      // Only movies: the library lists favorite shows from the follows.
+      prisma.favorite.findMany({ where: { userId, target: 'MOVIE' }, select: { targetRef: true } }),
     ])
-    const { included, incomplete } = await filterIncluded(
+    const movieIds = new Set([
+      ...listed.map((m) => m.movieTmdbId),
+      ...watched.map((w) => w.movieId!),
+      ...favorites.map((f) => f.targetRef),
+    ])
+    return findIncluded(
       [
-        ...shows.map((s) => ({ kind: 'shows' as const, tmdbId: s.showTmdbId })),
-        ...movies.map((m) => ({ kind: 'movies' as const, tmdbId: m.movieTmdbId })),
+        ...follows.map((f) => ({ kind: 'shows' as const, tmdbId: f.showTmdbId })),
+        ...[...movieIds].map((tmdbId) => ({ kind: 'movies' as const, tmdbId })),
       ],
       region,
       streamingProviders,
     )
-    const ids = (kind: 'shows' | 'movies') => included.filter((t) => t.kind === kind).map((t) => t.tmdbId)
-    return { shows: ids('shows'), movies: ids('movies'), incomplete }
   })
 
   // Per-user overlay for a show page: follow, rating, watched episodes.
@@ -372,10 +382,10 @@ export default async function libraryRoutes(app: FastifyInstance) {
     const card = (target: 'SHOW' | 'MOVIE', ref: number) => {
       if (target === 'SHOW') {
         const s = showById.get(ref)
-        return s ? { kind: 'show' as const, tmdbId: ref, title: s.name, posterPath: s.posterPath } : null
+        return s ? { kind: 'show' as const, tmdbId: ref, title: s.name, posterPath: s.posterPath, genres: s.genres } : null
       }
       const m = movieById.get(ref)
-      return m ? { kind: 'movie' as const, tmdbId: ref, title: m.title, posterPath: m.posterPath } : null
+      return m ? { kind: 'movie' as const, tmdbId: ref, title: m.title, posterPath: m.posterPath, genres: m.genres } : null
     }
 
     return {

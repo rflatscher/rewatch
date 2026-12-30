@@ -1,10 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useHighlights, useLibrary, useMe, useSearch, useStreamable, useTracking, useWatched, useWatchlist } from '../api/hooks'
+import { useHighlights, useLibrary, useSearch, useTracking, useWatched, useWatchlist } from '../api/hooks'
+import type { LibraryShow } from '../api/types'
+import { LibraryFilters } from '../components/LibraryFilters'
 import { Poster } from '../components/Poster'
 import { ProgressBar, ScreenTitle, Spinner } from '../components/ui'
 import { frDate } from '../lib/format'
+import { compareEpisodesLeft, useLibraryFilters } from '../lib/library-filters'
+import { useSessionState } from '../lib/session-state'
 
 function SearchIcon({ active }: { active: boolean }) {
   return (
@@ -114,53 +118,64 @@ const movieItems = (movies: { tmdbId: number; title: string; posterPath: string 
 export default function Search() {
   const { t } = useTranslation()
   const [q, setQ] = useState('')
-  const [filter, setFilter] = useState<LibraryFilter>('ALL')
-  const [typeTab, setTypeTab] = useState<'shows' | 'movies'>('shows')
+  const [filter, setFilter] = useSessionState<LibraryFilter>('library-filter', 'ALL')
+  const [typeTab, setTypeTab] = useSessionState<'shows' | 'movies'>('library-tab', 'shows')
   const search = useSearch(q)
   const library = useLibrary()
   const { data: watchlist } = useWatchlist()
   const watched = useWatched()
   const { data: highlights } = useHighlights()
-  const favoriteMovies = (highlights?.favorites ?? []).filter((c) => c.kind === 'movie')
   const searching = q.trim().length > 0
 
-  // "On my services" narrows the for-later view, once services are chosen.
-  const { data: me } = useMe()
-  const [onlyMine, setOnlyMine] = useState(false)
-  const canFilterMine = filter === 'FOR_LATER' && !!me?.region && me.streamingProviders.length > 0
-  const mineActive = canFilterMine && onlyMine
-  const streamable = useStreamable(mineActive)
-  const onMine = (kind: 'shows' | 'movies', id: number) => !mineActive || !!streamable.data?.[kind].includes(id)
-
-  const filteredLibrary = (library.data ?? []).filter(
-    (l) =>
-      (filter === 'ALL' ? true : filter === 'FAVORITES' ? l.isFavorite : filter === 'WATCHED' ? false : l.state === filter) &&
-      onMine('shows', l.show.tmdbId),
+  // The titles of the current status view, before the filters below apply.
+  const viewShows = (library.data ?? []).filter((l) =>
+    filter === 'ALL' ? true : filter === 'FAVORITES' ? l.isFavorite : filter === 'WATCHED' ? false : l.state === filter,
   )
-  const forLaterMovies = (watchlist?.movies ?? []).filter((m) => onMine('movies', m.tmdbId))
-  const archivedMovies = watchlist?.archivedMovies ?? []
-  const finishedShows = watched.data?.finishedShows ?? []
-  const watchedMovies = watched.data?.movies ?? []
-
-  // Shows/movies counts of the current filter view. When both are present, a
-  // type tab row (same pattern as up next) replaces scrolling past one to
-  // reach the other.
-  const showsCount = filter === 'WATCHED' ? finishedShows.length : filteredLibrary.length
-  const moviesCount =
+  const all = {
+    forLaterMovies: watchlist?.movies ?? [],
+    archivedMovies: watchlist?.archivedMovies ?? [],
+    favoriteMovies: (highlights?.favorites ?? []).filter((c) => c.kind === 'movie'),
+    finishedShows: watched.data?.finishedShows ?? [],
+    watchedMovies: watched.data?.movies ?? [],
+  }
+  const viewMovies =
     filter === 'ALL'
-      ? forLaterMovies.length + archivedMovies.length
+      ? [...all.forLaterMovies, ...all.archivedMovies]
       : filter === 'FOR_LATER'
-        ? forLaterMovies.length
+        ? all.forLaterMovies
         : filter === 'ARCHIVED'
-          ? archivedMovies.length
+          ? all.archivedMovies
           : filter === 'WATCHED'
-            ? watchedMovies.length
+            ? all.watchedMovies
             : filter === 'FAVORITES'
-              ? favoriteMovies.length
-              : 0
-  const hasBothTypes = showsCount > 0 && moviesCount > 0
-  const showsVisible = !hasBothTypes || typeTab === 'shows'
-  const moviesVisible = !hasBothTypes || typeTab === 'movies'
+              ? all.favoriteMovies
+              : []
+
+  const filters = useLibraryFilters('library', {
+    shows: filter === 'WATCHED' ? all.finishedShows : viewShows.map((l) => l.show),
+    movies: viewMovies,
+  })
+  const isMovieShown = (m: { tmdbId: number; genres: string[] }) => filters.matches('movies', m)
+  const { sort } = filters
+  const episodesLeft = (l: LibraryShow) => Math.max(0, l.aired - l.watched)
+  const filteredLibrary = viewShows.filter((l) => filters.matches('shows', l.show))
+  if (sort !== 'recent') filteredLibrary.sort((a, b) => compareEpisodesLeft(episodesLeft(a), episodesLeft(b), sort))
+  const forLaterMovies = all.forLaterMovies.filter(isMovieShown)
+  const archivedMovies = all.archivedMovies.filter(isMovieShown)
+  const favoriteMovies = all.favoriteMovies.filter(isMovieShown)
+  const finishedShows = all.finishedShows.filter((s) => filters.matches('shows', s))
+  const watchedMovies = all.watchedMovies.filter(isMovieShown)
+
+  // When a view holds both shows and movies, a type tab row (same pattern as up
+  // next) replaces scrolling past one to reach the other. Judged before
+  // filtering: a genre without a match must not take away its own dropdown.
+  const showsCount = filter === 'WATCHED' ? finishedShows.length : filteredLibrary.length
+  const moviesCount = viewMovies.filter(isMovieShown).length
+  const hasShows = (filter === 'WATCHED' ? all.finishedShows : viewShows).length > 0
+  const hasBothTypes = hasShows && viewMovies.length > 0
+  const shownType = hasBothTypes ? typeTab : viewMovies.length > 0 ? 'movies' : 'shows'
+  const showsVisible = shownType === 'shows'
+  const moviesVisible = shownType === 'movies'
 
   const showForLaterMovies = moviesVisible && (filter === 'ALL' || filter === 'FOR_LATER') && forLaterMovies.length > 0
   const showArchivedMovies = moviesVisible && (filter === 'ALL' || filter === 'ARCHIVED') && archivedMovies.length > 0
@@ -169,13 +184,7 @@ export default function Search() {
   const showWatchedMovies = moviesVisible && filter === 'WATCHED' && watchedMovies.length > 0
   // The library block exists as soon as there is anything in it — a movies-only
   // account must see it too, not just people following shows.
-  const hasLibrary =
-    (library.data?.length ?? 0) > 0 ||
-    (watchlist?.movies.length ?? 0) > 0 ||
-    archivedMovies.length > 0 ||
-    favoriteMovies.length > 0 ||
-    finishedShows.length > 0 ||
-    watchedMovies.length > 0
+  const hasLibrary = (library.data?.length ?? 0) > 0 || Object.values(all).some((titles) => titles.length > 0)
   const chips: [LibraryFilter, string][] = [
     ['ALL', t('search.filterAll')],
     ['WATCHING', t('search.filterWatching')],
@@ -246,22 +255,6 @@ export default function Search() {
               </div>
             </>
           )}
-          {canFilterMine && (
-            <button
-              type="button"
-              aria-pressed={onlyMine}
-              onClick={() => setOnlyMine(!onlyMine)}
-              className={`self-start rounded-full border px-3.5 py-1.5 text-[12px] font-extrabold transition-colors ${
-                onlyMine ? 'border-accent bg-accent text-ink' : 'text-muted border-border bg-transparent'
-              }`}
-            >
-              {t('search.onMyServices')}
-            </button>
-          )}
-          {mineActive && streamable.isLoading && <Spinner />}
-          {mineActive && (streamable.isError || streamable.data?.incomplete) && (
-            <div className="text-dim px-1 text-[12px] font-semibold">{t('search.servicesIncomplete')}</div>
-          )}
           {hasBothTypes && (
             <div className="flex gap-1.5 py-0.5">
               {(['shows', 'movies'] as const).map((key) => (
@@ -278,6 +271,10 @@ export default function Search() {
               ))}
             </div>
           )}
+          {(hasShows || viewMovies.length > 0) && (
+            <LibraryFilters filters={filters} kind={shownType} sortable={showsVisible && filter !== 'WATCHED'} />
+          )}
+          {filters.loading && <Spinner />}
           {showsVisible && (
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
             {filteredLibrary.map((l) => (
@@ -292,23 +289,22 @@ export default function Search() {
                 </div>
                 <ProgressBar pct={l.aired > 0 ? (l.watched / l.aired) * 100 : 0} />
                 <div className="text-muted text-[11px] font-semibold">
-                  {t('search.episodesProgress', { watched: l.watched, aired: l.aired })}
+                  {sort !== 'recent' && episodesLeft(l) > 0
+                    ? t('filters.episodesLeft', { count: episodesLeft(l) })
+                    : t('search.episodesProgress', { watched: l.watched, aired: l.aired })}
                 </div>
               </Link>
             ))}
-            {filteredLibrary.length === 0 &&
-              hasLibrary &&
-              !showForLaterMovies &&
-              !showArchivedMovies &&
-              !showFavoriteMovies &&
-              !showFinishedShows &&
-              !showWatchedMovies &&
-              !(filter === 'WATCHED' && watched.isLoading) &&
-              !(mineActive && !streamable.data) && (
-                <div className="text-dim col-span-full py-8 text-center text-sm">{t('search.filterEmpty')}</div>
-              )}
           </div>
           )}
+          {hasLibrary &&
+            (showsVisible ? showsCount : moviesCount) === 0 &&
+            !filters.loading &&
+            !(filter === 'WATCHED' && watched.isLoading) && (
+              <div className="text-dim py-8 text-center text-sm">
+                {hasShows || viewMovies.length > 0 ? t('upnext.filterNoMatch') : t('search.filterEmpty')}
+              </div>
+            )}
           {showFavoriteMovies && <PosterGrid title={t('search.favoriteMovies')} items={movieItems(favoriteMovies)} />}
           {showForLaterMovies && <PosterGrid title={t('search.watchlistMovies')} items={movieItems(forLaterMovies)} />}
           {showArchivedMovies && <PosterGrid title={t('search.archivedMovies')} items={movieItems(archivedMovies)} />}

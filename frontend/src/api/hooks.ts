@@ -9,6 +9,7 @@ import type {
   EpisodeDetails,
   ImdbInfo,
   ImportJob,
+  LibraryOffers,
   LibraryShow,
   Movie,
   MovieUser,
@@ -19,7 +20,6 @@ import type {
   ShowUser,
   SeasonScores,
   Stats,
-  Streamable,
   StreamingService,
   TmdbScore,
   User,
@@ -112,9 +112,9 @@ export const useStreamingServices = (region: string | null, enabled = true) =>
     enabled: enabled && region !== null,
   })
 
-/** For-later titles on the user's own services. Only asked for when filtering. */
-export const useStreamable = (enabled: boolean) =>
-  useQuery({ queryKey: ['streamable'], queryFn: () => api.get<Streamable>('/api/library/streamable'), enabled })
+/** Where the library's titles are included. Slow when not cached, so only asked for when filtering. */
+export const useLibraryOffers = (enabled: boolean) =>
+  useQuery({ queryKey: ['library-offers'], queryFn: () => api.get<LibraryOffers>('/api/library/offers'), enabled })
 
 export const useImdb = (kind: 'shows' | 'movies', id: number) =>
   useQuery({
@@ -216,7 +216,7 @@ export function useTracking() {
   const invalidate = () =>
     qc.invalidateQueries({
       predicate: (q) =>
-        ['watchlist', 'watched', 'calendar', 'library', 'stats', 'show-user', 'movie-user', 'pending', 'highlights', 'episode', 'streamable'].includes(
+        ['watchlist', 'watched', 'calendar', 'library', 'stats', 'show-user', 'movie-user', 'pending', 'highlights', 'episode', 'library-offers'].includes(
           q.queryKey[0] as string,
         ),
     })

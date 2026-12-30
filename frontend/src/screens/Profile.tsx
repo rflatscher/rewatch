@@ -234,7 +234,7 @@ function RegionRow() {
       await api.patch('/api/auth/region', { region })
       await qc.invalidateQueries({ queryKey: ['me'] })
       await qc.invalidateQueries({ queryKey: ['providers'] })
-      await qc.invalidateQueries({ queryKey: ['streamable'] })
+      await qc.invalidateQueries({ queryKey: ['library-offers'] })
     } finally {
       setBusy(false)
     }

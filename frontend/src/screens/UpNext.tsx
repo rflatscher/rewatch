@@ -5,13 +5,17 @@ import { useTranslation } from 'react-i18next'
 import { useMe, useSetupStatus, useWatchlist } from '../api/hooks'
 import { api } from '../api/client'
 import type { WatchlistShow } from '../api/types'
+import { LibraryFilters } from '../components/LibraryFilters'
 import { Poster } from '../components/Poster'
-import { CheckButton, ProgressBar, ScreenTitle } from '../components/ui'
+import { CheckButton, ProgressBar, ScreenTitle, Spinner } from '../components/ui'
 import { airTimeLabel, epCode, frDate, runtimeLabel } from '../lib/format'
 import { knownAirInstant } from '../lib/airing'
 import { detectPlatform, isStandalone } from '../lib/install'
+import { compareEpisodesLeft, useLibraryFilters } from '../lib/library-filters'
+import { useSessionState } from '../lib/session-state'
 
-function UpNextCard({ item }: { item: WatchlistShow }) {
+/** `showTotal`: name the episodes left overall, for a list that is sorted by them. */
+function UpNextCard({ item, showTotal }: { item: WatchlistShow; showTotal: boolean }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const [justChecked, setJustChecked] = useState(false)
@@ -24,18 +28,24 @@ function UpNextCard({ item }: { item: WatchlistShow }) {
   //
   // The time left tracks whichever count this variant shows: pairing "3 left in
   // season 2" with the runtime of every unwatched season would contradict it.
-  const rest = behind
-    ? { text: t('upnext.behind', { count: item.totalRemaining }), minutes: item.totalRemainingMinutes, tone: 'late' as const }
-    : item.isSeasonFinale
-      ? { text: t('upnext.lastOfSeason'), minutes: item.seasonRemainingMinutes, tone: 'last' as const }
-      : item.seasonRemaining === 1
-        ? // Caught up mid-season: one to watch, but more still to be broadcast.
-          { text: t('upnext.lastAired'), minutes: item.seasonRemainingMinutes, tone: 'normal' as const }
-        : {
-            text: t('upnext.remainingInSeason', { count: item.seasonRemaining, season: item.nextEpisode.season }),
-            minutes: item.seasonRemainingMinutes,
-            tone: 'normal' as const,
-          }
+  const rest = showTotal
+    ? {
+        text: t('filters.episodesLeftTotal', { count: item.totalRemaining }),
+        minutes: item.totalRemainingMinutes,
+        tone: 'normal' as const,
+      }
+    : behind
+      ? { text: t('upnext.behind', { count: item.totalRemaining }), minutes: item.totalRemainingMinutes, tone: 'late' as const }
+      : item.isSeasonFinale
+        ? { text: t('upnext.lastOfSeason'), minutes: item.seasonRemainingMinutes, tone: 'last' as const }
+        : item.seasonRemaining === 1
+          ? // Caught up mid-season: one to watch, but more still to be broadcast.
+            { text: t('upnext.lastAired'), minutes: item.seasonRemainingMinutes, tone: 'normal' as const }
+          : {
+              text: t('upnext.remainingInSeason', { count: item.seasonRemaining, season: item.nextEpisode.season }),
+              minutes: item.seasonRemainingMinutes,
+              tone: 'normal' as const,
+            }
   const restLeft = runtimeLabel(rest.minutes)
   // The card's episode is always one that has aired, so this reads as history —
   // it dates the backlog ("last aired" three weeks ago is worth seeing).
@@ -191,7 +201,12 @@ export default function UpNext() {
   const { data: setup } = useSetupStatus()
   const navigate = useNavigate()
   const [filter, setFilter] = useState('')
-  const [tab, setTab] = useState<'shows' | 'movies'>('shows')
+  const [tab, setTab] = useSessionState<'shows' | 'movies'>('upnext-tab', 'shows')
+  const filters = useLibraryFilters('upnext', {
+    shows: (data?.shows ?? []).map((s) => s.show),
+    movies: data?.movies ?? [],
+  })
+  const { sort } = filters
 
   // Fresh instance: the operator lands in the setup wizard first.
   useEffect(() => {
@@ -200,21 +215,28 @@ export default function UpNext() {
 
   // The API sorts by latest activity, but the order is frozen while the screen
   // is open: checking an episode must not reorder the list under the finger.
-  // A fresh sort applies on the next visit to the tab.
-  const orderRef = useRef(new Map<number, number>())
+  // A fresh sort applies on the next visit to the tab, or on choosing another
+  // sort. That is why the episodes left are remembered along with the position.
+  const orderRef = useRef({ sort, seen: new Map<number, { position: number; left: number }>() })
   const shows = useMemo(() => {
-    const order = orderRef.current
+    if (orderRef.current.sort !== sort) orderRef.current = { sort, seen: new Map() }
+    const { seen } = orderRef.current
     for (const s of data?.shows ?? []) {
-      if (!order.has(s.show.tmdbId)) order.set(s.show.tmdbId, order.size)
+      if (!seen.has(s.show.tmdbId)) seen.set(s.show.tmdbId, { position: seen.size, left: s.totalRemaining })
     }
-    return [...(data?.shows ?? [])].sort((a, b) => order.get(a.show.tmdbId)! - order.get(b.show.tmdbId)!)
-  }, [data])
+    return [...(data?.shows ?? [])].sort((x, y) => {
+      const a = seen.get(x.show.tmdbId)!
+      const b = seen.get(y.show.tmdbId)!
+      return (sort !== 'recent' && compareEpisodesLeft(a.left, b.left, sort)) || a.position - b.position
+    })
+  }, [data, sort])
 
+  // The remembered tab may be gone: without movies there are no tabs.
+  const shownTab = data?.movies.length === 0 ? 'shows' : tab
   const query = normalize(filter.trim())
-  const filteredShows = query ? shows.filter((s) => normalize(s.show.name).includes(query)) : shows
-  const filteredMovies = query
-    ? (data?.movies ?? []).filter((m) => normalize(m.title).includes(query))
-    : (data?.movies ?? [])
+  const matchesQuery = (title: string) => !query || normalize(title).includes(query)
+  const filteredShows = shows.filter((s) => matchesQuery(s.show.name) && filters.matches('shows', s.show))
+  const filteredMovies = (data?.movies ?? []).filter((m) => matchesQuery(m.title) && filters.matches('movies', m))
 
   // Progressive rendering: first PAGE_SIZE cards immediately, the rest as the
   // sentinel enters the viewport. Keeps first paint light on long lists.
@@ -222,7 +244,7 @@ export default function UpNext() {
   const sentinelRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = sentinelRef.current
-    if (!el || visible >= shows.length) return
+    if (!el) return
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting) setVisible((v) => v + PAGE_SIZE)
@@ -231,7 +253,8 @@ export default function UpNext() {
     )
     observer.observe(el)
     return () => observer.disconnect()
-  }, [visible, shows.length])
+    // Filtering and switching tabs can replace the sentinel, not only scrolling.
+  }, [visible, filteredShows.length, shownTab])
 
   return (
     <div className="flex min-h-full flex-col">
@@ -274,7 +297,7 @@ export default function UpNext() {
             <input
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
-              placeholder={t(tab === 'movies' ? 'upnext.filterPlaceholderMovies' : 'upnext.filterPlaceholder')}
+              placeholder={t(shownTab === 'movies' ? 'upnext.filterPlaceholderMovies' : 'upnext.filterPlaceholder')}
               className="placeholder:text-dim w-full bg-transparent text-[14px] font-semibold outline-none"
             />
             {query && (
@@ -291,24 +314,30 @@ export default function UpNext() {
                   type="button"
                   onClick={() => setTab(key)}
                   className={`flex-none rounded-full border px-3.5 py-1.5 text-[12px] font-extrabold transition-colors ${
-                    tab === key ? 'border-accent bg-accent text-ink' : 'text-muted border-border bg-transparent'
+                    shownTab === key ? 'border-accent bg-accent text-ink' : 'text-muted border-border bg-transparent'
                   }`}
                 >
                   {key === 'shows'
-                    ? `${t('upnext.tabShows')} · ${data.shows.length}`
-                    : `${t('upnext.tabMovies')} · ${data.movies.length}`}
+                    ? `${t('upnext.tabShows')} · ${filteredShows.length}`
+                    : `${t('upnext.tabMovies')} · ${filteredMovies.length}`}
                 </button>
               ))}
             </div>
           )}
-          {query && (tab === 'shows' ? filteredShows : filteredMovies).length === 0 && (
-            <div className="text-dim py-8 text-center text-sm">{t('upnext.filterNoMatch')}</div>
+          <LibraryFilters filters={filters} kind={shownTab} sortable={shownTab === 'shows'} />
+          {filters.loading ? (
+            <Spinner />
+          ) : (
+            (shownTab === 'shows' ? filteredShows : filteredMovies).length === 0 &&
+            (shownTab === 'shows' ? shows : data.movies).length > 0 && (
+              <div className="text-dim py-8 text-center text-sm">{t('upnext.filterNoMatch')}</div>
+            )
           )}
-          {tab === 'shows' ? (
+          {shownTab === 'shows' ? (
             <>
               <div className="flex flex-col gap-2.5 lg:grid lg:grid-cols-2 lg:gap-3.5">
                 {filteredShows.slice(0, visible).map((s) => (
-                  <UpNextCard key={s.show.tmdbId} item={s} />
+                  <UpNextCard key={s.show.tmdbId} item={s} showTotal={sort !== 'recent'} />
                 ))}
               </div>
               {visible < filteredShows.length && <div ref={sentinelRef} className="h-1" />}

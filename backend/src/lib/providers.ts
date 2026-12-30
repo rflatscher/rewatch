@@ -1,5 +1,5 @@
 // Streaming offers per title and country, shared by the detail pages and the
-// "on my services" filter.
+// library's filter by streaming service.
 import * as tmdb from './tmdb.js'
 import { TtlCache } from './ttl-cache.js'
 
@@ -18,30 +18,31 @@ export async function getOffers(kind: Kind, tmdbId: number, region: string): Pro
   return offers
 }
 
-/** Whether one of the services has the title without paying for it separately. */
-const isIncluded = (offers: tmdb.TmdbOffers, services: Set<number>) =>
-  (['flatrate', 'free', 'ads'] as const).some((type) => offers[type]?.some((p) => services.has(p.provider_id)))
+/** Those of the services that have the title without paying for it separately. */
+const includedIn = (offers: tmdb.TmdbOffers, services: number[]) =>
+  services.filter((id) => (['flatrate', 'free', 'ads'] as const).some((type) => offers[type]?.some((p) => p.provider_id === id)))
 
 const PARALLEL = 5
 
 /**
- * The titles that are included in the given services. A title whose lookup fails
- * is left out and reported through `incomplete`, rather than failing the list.
+ * Which of the given services include each title; titles on none are left out.
+ * So is a title whose lookup fails, reported through `incomplete` rather than
+ * failing the list.
  */
-export async function filterIncluded<T extends { kind: Kind; tmdbId: number }>(titles: T[], region: string, services: number[]) {
-  const mine = new Set(services)
-  const included: T[] = []
+export async function findIncluded(titles: { kind: Kind; tmdbId: number }[], region: string, services: number[]) {
+  const included: Record<Kind, Record<number, number[]>> = { shows: {}, movies: {} }
   let incomplete = false
   const queue = [...titles]
   const worker = async () => {
     for (let title = queue.shift(); title; title = queue.shift()) {
       try {
-        if (isIncluded(await getOffers(title.kind, title.tmdbId, region), mine)) included.push(title)
+        const on = includedIn(await getOffers(title.kind, title.tmdbId, region), services)
+        if (on.length > 0) included[title.kind][title.tmdbId] = on
       } catch {
         incomplete = true
       }
     }
   }
   await Promise.all(Array.from({ length: PARALLEL }, worker))
-  return { included, incomplete }
+  return { ...included, incomplete }
 }
