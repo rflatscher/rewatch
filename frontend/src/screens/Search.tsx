@@ -99,7 +99,7 @@ function PosterGrid({
   return (
     <>
       <div className="px-1 pt-2 text-base font-extrabold">{title}</div>
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-[repeat(auto-fill,minmax(130px,1fr))]">
         {items.map((it) => (
           <Link viewTransition key={it.to} to={it.to} className="flex flex-col gap-1.5">
             <Poster path={it.posterPath} title={it.title} size="w185" className="aspect-[2/3] w-full rounded-[13px] text-base" />
@@ -199,9 +199,9 @@ export default function Search() {
   return (
     <div className="flex min-h-full flex-col">
       <ScreenTitle title={t('search.title')} />
-      <div className="px-4 pt-3.5 pb-1.5 lg:flex lg:max-w-4xl lg:items-center lg:gap-3.5 lg:px-8">
+      <div className="px-4 pt-3.5 pb-1.5 lg:flex lg:items-center lg:gap-3.5 lg:px-8">
         <label
-          className={`bg-card flex items-center gap-2.5 rounded-[14px] border px-4 py-3.25 lg:min-w-0 lg:flex-1 ${
+          className={`bg-card flex items-center gap-2.5 rounded-[14px] border px-4 py-3.25 lg:min-w-0 lg:max-w-md lg:flex-1 ${
             searching ? 'border-accent border-[1.5px]' : 'border-white/8'
           }`}
         >
@@ -227,7 +227,7 @@ export default function Search() {
         search.isLoading ? (
           <Spinner />
         ) : (
-          <div className="grid grid-cols-2 gap-3.5 px-4 pt-3 pb-4 sm:grid-cols-3 lg:max-w-4xl lg:grid-cols-5 lg:px-8">
+          <div className="grid grid-cols-2 gap-3.5 px-4 pt-3 pb-4 sm:grid-cols-3 lg:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] lg:px-8">
             {(search.data ?? []).map((r) => (
               <ResultCard key={`${r.kind}-${r.tmdbId}`} {...r} />
             ))}
@@ -237,7 +237,7 @@ export default function Search() {
           </div>
         )
       ) : (
-        <div className="flex flex-col gap-3 px-4 pt-3 pb-4 lg:max-w-4xl lg:px-8">
+        <div className="flex flex-col gap-3 px-4 pt-3 pb-4 lg:px-8">
           {hasLibrary && (
             <>
               <div className="px-1 text-base font-extrabold">{t('search.yourLibrary')}</div>
@@ -284,7 +284,7 @@ export default function Search() {
           )}
           {filters.loading && <Spinner />}
           {showsVisible && (
-          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-[repeat(auto-fill,minmax(130px,1fr))]">
             {filteredLibrary.map((l) => (
               <Link viewTransition key={l.show.tmdbId} to={`/show/${l.show.tmdbId}`} className="flex flex-col gap-1.5">
                 <div className="relative">
