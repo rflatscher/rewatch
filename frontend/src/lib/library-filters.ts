@@ -21,23 +21,25 @@ export function compareEpisodesLeft(a: number, b: number, sort: 'fewest' | 'most
 }
 
 /**
- * State of the filters of one screen. `titles` is everything the current view
- * holds before filtering; it decides which genres are offered. A stored choice
- * that is not on offer counts as "all", so nothing is hidden by a filter the
- * dialog does not show.
+ * State of the filters of one screen. Shows and movies each have their own.
+ * `titles` is everything the current view holds before filtering; it decides
+ * which genres are offered. A stored choice that is not on offer counts as
+ * "all", so nothing is hidden by a filter the dialog does not show.
  */
 export function useLibraryFilters(screen: string, titles: Record<Kind, Title[]>) {
   const { i18n } = useTranslation()
   const { data: me } = useMe()
-  const [storedService, setService] = useSessionState<string>(`${screen}-service`, ALL)
-  // TMDB has different genres for shows and for movies.
+  const [showService, setShowService] = useSessionState<string>(`${screen}-service-shows`, ALL)
+  const [movieService, setMovieService] = useSessionState<string>(`${screen}-service-movies`, ALL)
   const [showGenre, setShowGenre] = useSessionState<string>(`${screen}-genre-shows`, ALL)
   const [movieGenre, setMovieGenre] = useSessionState<string>(`${screen}-genre-movies`, ALL)
   const [sort, setSort] = useSessionState<ShowSort>(`${screen}-sort`, 'recent')
 
   const mine = me?.region ? me.streamingProviders : []
-  const service = (storedService === MINE && mine.length > 0) || mine.includes(Number(storedService)) ? storedService : ALL
-  const offers = useLibraryOffers(service !== ALL)
+  const offered = (stored: string) =>
+    (stored === MINE && mine.length > 0) || mine.includes(Number(stored)) ? stored : ALL
+  const service = { shows: offered(showService), movies: offered(movieService) }
+  const offers = useLibraryOffers(service.shows !== ALL || service.movies !== ALL)
 
   const genresOf = (kind: Kind) =>
     [...new Set(titles[kind].flatMap((x) => x.genres))].sort((a, b) => a.localeCompare(b, i18n.language))
@@ -49,28 +51,27 @@ export function useLibraryFilters(screen: string, titles: Record<Kind, Title[]>)
 
   const matches = (kind: Kind, title: Title) => {
     if (genre[kind] !== ALL && !title.genres.includes(genre[kind])) return false
-    if (service === ALL) return true
+    if (service[kind] === ALL) return true
     const on = offers.data?.[kind][title.tmdbId]
-    return !!on && (service === MINE || on.includes(Number(service)))
+    return !!on && (service[kind] === MINE || on.includes(Number(service[kind])))
   }
 
-  /** What the dialog was set to. The genre is that of the kind on screen. */
+  /** Sets the filters of one kind. Only shows have a sort. */
   const apply = (kind: Kind, choice: FilterChoice) => {
-    setService(choice.service)
-    ;(kind === 'shows' ? setShowGenre : setMovieGenre)(choice.genre)
-    setSort(choice.sort)
+    if (kind === 'shows') {
+      setShowService(choice.service)
+      setShowGenre(choice.genre)
+      setSort(choice.sort)
+    } else {
+      setMovieService(choice.service)
+      setMovieGenre(choice.genre)
+    }
   }
 
-  const clear = () => {
-    setService(ALL)
-    setShowGenre(ALL)
-    setMovieGenre(ALL)
-    setSort('recent')
-  }
+  const clear = (kind: Kind) => apply(kind, { service: ALL, genre: ALL, sort: 'recent' })
 
-  /** Whether anything applies to the list on screen, not just to the other tab. */
   const isActive = (kind: Kind, sortable: boolean) =>
-    service !== ALL || genre[kind] !== ALL || (sortable && sort !== 'recent')
+    service[kind] !== ALL || genre[kind] !== ALL || (sortable && sort !== 'recent')
 
   return {
     matches,
@@ -84,7 +85,7 @@ export function useLibraryFilters(screen: string, titles: Record<Kind, Title[]>)
     genre,
     sort,
     /** The list is empty only because the services are still being looked up. */
-    loading: service !== ALL && offers.isLoading,
-    incomplete: service !== ALL && (offers.isError || !!offers.data?.incomplete),
+    loading: (kind: Kind) => service[kind] !== ALL && offers.isLoading,
+    incomplete: (kind: Kind) => service[kind] !== ALL && (offers.isError || !!offers.data?.incomplete),
   }
 }

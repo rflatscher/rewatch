@@ -55,7 +55,7 @@ function FilterDialog({
   const { t } = useTranslation()
   const { mine, genres } = filters
   const [draft, setDraft] = useState<FilterChoice>({
-    service: filters.service,
+    service: filters.service[kind],
     genre: filters.genre[kind],
     sort: filters.sort,
   })
@@ -118,7 +118,7 @@ function FilterDialog({
           <button
             type="button"
             onClick={() => {
-              filters.clear()
+              filters.clear(kind)
               onClose()
             }}
             className="bg-card flex-1 rounded-[14px] border border-line py-3.5 text-[15px] font-extrabold"

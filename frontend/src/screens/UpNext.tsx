@@ -7,6 +7,7 @@ import { api } from '../api/client'
 import type { WatchlistShow } from '../api/types'
 import { LibraryFilters } from '../components/LibraryFilters'
 import { Poster } from '../components/Poster'
+import { PosterGrid } from '../components/PosterGrid'
 import { CheckButton, ProgressBar, ScreenTitle, Spinner } from '../components/ui'
 import { airTimeLabel, epCode, frDate, runtimeLabel } from '../lib/format'
 import { knownAirInstant } from '../lib/airing'
@@ -327,10 +328,10 @@ export default function UpNext() {
               ))}
             </div>
           )}
-          {filters.incomplete && (
+          {filters.incomplete(shownTab) && (
             <div className="text-dim px-1 text-[12px] font-semibold">{t('filters.servicesIncomplete')}</div>
           )}
-          {filters.loading ? (
+          {filters.loading(shownTab) ? (
             <Spinner />
           ) : (
             (shownTab === 'shows' ? filteredShows : filteredMovies).length === 0 &&
@@ -348,19 +349,16 @@ export default function UpNext() {
               {visible < filteredShows.length && <div ref={sentinelRef} className="h-1" />}
             </>
           ) : (
-            <div className="grid grid-cols-3 gap-3 px-1 py-0.5 sm:grid-cols-4 lg:grid-cols-6 lg:gap-4">
-              {filteredMovies.map((m) => (
-                <Link viewTransition key={m.tmdbId} to={`/movie/${m.tmdbId}`} className="flex flex-col gap-1.75">
-                  <Poster path={m.posterPath} title={m.title} size="w185" className="aspect-[2/3] w-full rounded-[13px] text-lg" />
-                  <div className="truncate text-xs font-semibold lg:text-[12.5px]">{m.title}</div>
-                  <div className="text-dim -mt-1 text-[11px]">
-                    {[m.releaseDate ? frDate(m.releaseDate, { year: 'numeric' }) : null, runtimeLabel(m.runtime)]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </div>
-                </Link>
-              ))}
-            </div>
+            <PosterGrid
+              items={filteredMovies.map((m) => ({
+                to: `/movie/${m.tmdbId}`,
+                title: m.title,
+                posterPath: m.posterPath,
+                subtitle: [m.releaseDate ? frDate(m.releaseDate, { year: 'numeric' }) : null, runtimeLabel(m.runtime)]
+                  .filter(Boolean)
+                  .join(' · '),
+              }))}
+            />
           )}
         </div>
       )}

@@ -5,6 +5,7 @@ import { useHighlights, useLibrary, useSearch, useTracking, useWatched, useWatch
 import type { LibraryShow } from '../api/types'
 import { LibraryFilters } from '../components/LibraryFilters'
 import { Poster } from '../components/Poster'
+import { PosterGrid, PosterGridLayout } from '../components/PosterGrid'
 import { ProgressBar, ScreenTitle, Spinner } from '../components/ui'
 import { frDate } from '../lib/format'
 import { compareEpisodesLeft, useLibraryFilters } from '../lib/library-filters'
@@ -88,29 +89,6 @@ function ResultCard({
 }
 
 type LibraryFilter = 'ALL' | 'WATCHING' | 'FOR_LATER' | 'ARCHIVED' | 'WATCHED' | 'FAVORITES'
-
-function PosterGrid({
-  title,
-  items,
-}: {
-  title: string
-  items: { to: string; title: string; posterPath: string | null; subtitle?: string }[]
-}) {
-  return (
-    <>
-      <div className="px-1 pt-2 text-base font-extrabold">{title}</div>
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-[repeat(auto-fill,minmax(130px,1fr))]">
-        {items.map((it) => (
-          <Link viewTransition key={it.to} to={it.to} className="flex flex-col gap-1.5">
-            <Poster path={it.posterPath} title={it.title} size="w185" className="aspect-[2/3] w-full rounded-[13px] text-base" />
-            <div className="truncate text-[11px] font-semibold">{it.title}</div>
-            {it.subtitle && <div className="text-muted -mt-1 truncate text-[10px] font-semibold">{it.subtitle}</div>}
-          </Link>
-        ))}
-      </div>
-    </>
-  )
-}
 
 const movieItems = (movies: { tmdbId: number; title: string; posterPath: string | null }[]) =>
   movies.map((m) => ({ to: `/movie/${m.tmdbId}`, title: m.title, posterPath: m.posterPath }))
@@ -276,12 +254,12 @@ export default function Search() {
               ))}
             </div>
           )}
-          {filters.incomplete && (
+          {filters.incomplete(shownType) && (
             <div className="text-dim px-1 text-[12px] font-semibold">{t('filters.servicesIncomplete')}</div>
           )}
-          {filters.loading && <Spinner />}
+          {filters.loading(shownType) && <Spinner />}
           {showsVisible && (
-          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-[repeat(auto-fill,minmax(130px,1fr))]">
+          <PosterGridLayout>
             {filteredLibrary.map((l) => (
               <Link viewTransition key={l.show.tmdbId} to={`/show/${l.show.tmdbId}`} className="flex flex-col gap-1.5">
                 <div className="relative">
@@ -300,11 +278,11 @@ export default function Search() {
                 </div>
               </Link>
             ))}
-          </div>
+          </PosterGridLayout>
           )}
           {hasLibrary &&
             (showsVisible ? showsCount : moviesCount) === 0 &&
-            !filters.loading &&
+            !filters.loading(shownType) &&
             !(filter === 'WATCHED' && watched.isLoading) && (
               <div className="text-dim py-8 text-center text-sm">
                 {hasTitles ? t('upnext.filterNoMatch') : t('search.filterEmpty')}
